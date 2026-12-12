@@ -44,6 +44,21 @@ button,input{font:inherit}
 .bar{position:relative;background:rgba(0,0,0,.22);border-radius:12px;overflow:hidden;display:flex;justify-content:space-between;padding:8px 14px;font-weight:700}
 .bar i{position:absolute;inset:0 auto 0 0;background:rgba(255,255,255,.28);width:0;transition:width 1s cubic-bezier(.2,.8,.2,1) .3s}
 .bar span{position:relative}
+.chart{display:flex;align-items:flex-end;gap:6px;height:min(34vh,220px);width:min(100%,560px);margin-top:14px;padding:0 4px}
+.chart .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;min-width:0}
+.chart .col i{display:block;width:100%;background:rgba(255,255,255,.85);border-radius:8px 8px 3px 3px;height:0;transition:height .9s cubic-bezier(.2,.8,.2,1) .25s;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.chart .col.hi i{background:#ffe14d}
+.chart .col b{font-size:13px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.3)}
+.chart .col span{font-size:12px;font-weight:600;opacity:.9}
+.chart.clock{gap:2px;height:min(26vh,170px)}
+.chart.clock .col i{border-radius:4px 4px 2px 2px}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;width:min(100%,560px);margin-top:12px}
+.duo>div{background:rgba(0,0,0,.22);border-radius:20px;padding:14px;display:grid;justify-items:center;gap:6px;text-shadow:0 1px 4px rgba(0,0,0,.3)}
+.duo .pic{width:84px;font-size:30px;margin:0}
+.duo .k{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;opacity:.9}
+.duo .nm{font-family:var(--disp);font-size:20px;line-height:1.1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px;max-width:560px}
+.chips span{background:rgba(0,0,0,.22);border-radius:999px;padding:6px 14px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.3)}
 .pop{animation:pop .6s cubic-bezier(.2,1.4,.4,1) both}
 .pop.d1{animation-delay:.1s}.pop.d2{animation-delay:.25s}.pop.d3{animation-delay:.4s}.pop.d4{animation-delay:.55s}.pop.d5{animation-delay:.7s}
 @keyframes pop{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
@@ -181,11 +196,14 @@ function facts(d){
   const all = d.badges || [];
   const B = all.filter(b => b.at).map(b => ({...b, t: new Date(b.at)})).sort((a, b) => a.t - b.t);
   const created = new Date(P.created);
-  const f = {P, G, game, all, B, now, created};
+  // every badge's date (even ones we didn't look up in detail)
+  const T = (d.badgeTimes && d.badgeTimes.length ? d.badgeTimes.map(x => new Date(x * 1000)) : B.map(b => b.t)).filter(t => !isNaN(t)).sort((a, b) => a - b);
+  const f = {P, G, game, all, B, T, now, created};
+  f.total = d.badgesTotal || all.length;
   f.days = Math.max(0, Math.floor((now - created) / DAY));
   f.years = Math.floor(f.days / 365.25);
   f.gamesPlayed = new Set(all.map(b => b.u).filter(Boolean)).size;
-  f.badgeCount = all.length;
+  f.badgeCount = f.total;
   // top game lately
   for (const [days, label, title] of [[30, 'in the last 30 days', 'Your top game right now'], [90, 'in the last 3 months', 'Your top game lately'], [365, 'in the past year', 'Your top game this year'], [1e6, 'of all time', 'Your all-time top game']]){
     const win = B.filter(b => now - b.t < days * DAY);
@@ -201,21 +219,48 @@ function facts(d){
   for (const b of B){ const y = b.t.getFullYear(); if (!byYear.has(y)) byYear.set(y, []); byYear.get(y).push(b); }
   f.eras = [...byYear.entries()].sort((a, b) => b[0] - a[0]).slice(0, 7).map(([y, list]) => { const [u, n] = topOf(countBy(list, b => b.u || null))[0] || []; return {y, u, n, total: list.length}; }).filter(e => e.u);
   // biggest month
-  const months = topOf(countBy(B, b => b.t.getFullYear() * 12 + b.t.getMonth()));
+  const months = topOf(countBy(T, t => t.getFullYear() * 12 + t.getMonth()));
   if (months.length){ const [k, n] = months[0]; f.bigMonth = {name: MONTHS[k % 12] + ' ' + Math.floor(k / 12), n}; }
   // personality
   const genres = countBy([...new Set(all.map(b => b.u).filter(Boolean))], u => G[u] && G[u].genre || null);
   const known = [...genres.values()].reduce((a, b) => a + b, 0);
   if (known >= 3){ f.genres = topOf(genres).slice(0, 3).map(([g, n]) => ({g, pct: Math.round(n / known * 100)})); f.persona = PERSONALITY[f.genres[0].g] || ['The All-Rounder', 'A little bit of everything.']; }
   // when you play
-  if (B.length >= 8){
+  if (T.length >= 8){
     const slot = h => h >= 21 || h < 5 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
-    const [s, n] = topOf(countBy(B, b => slot(b.t.getHours())))[0];
-    const [wd] = topOf(countBy(B, b => b.t.getDay()))[0];
-    f.when = {s, pct: Math.round(n / B.length * 100), day: WEEKDAYS[wd]};
+    const [s, n] = topOf(countBy(T, t => slot(t.getHours())))[0];
+    const [wd] = topOf(countBy(T, t => t.getDay()))[0];
+    const hours = Array(24).fill(0); for (const t of T) hours[t.getHours()]++;
+    f.when = {s, pct: Math.round(n / T.length * 100), day: WEEKDAYS[wd], hours};
+    const late = T.filter(t => t.getHours() < 5).sort((a, b) => (b.getHours() * 60 + b.getMinutes()) - (a.getHours() * 60 + a.getMinutes()))[0];
+    if (late) f.lateNight = late;
+    const wkend = T.filter(t => t.getDay() === 0 || t.getDay() === 6).length;
+    f.weekend = Math.round(wkend / T.length * 100);
+  }
+  // badges per year
+  const perYear = countBy(T, t => t.getFullYear());
+  if (perYear.size >= 2){ const ys = [...perYear.keys()].sort(); f.perYear = []; for (let y = ys[0]; y <= ys[ys.length - 1]; y++) f.perYear.push({y, n: perYear.get(y) || 0}); }
+  // busiest single day
+  const dayKey = t => t.getFullYear() + '-' + t.getMonth() + '-' + t.getDate();
+  const busy = topOf(countBy(T, dayKey))[0];
+  if (busy && busy[1] >= 3){ const tt = T.find(t => dayKey(t) === busy[0]); const onDay = B.filter(b => dayKey(b.t) === busy[0]); const [u] = topOf(countBy(onDay, b => b.u || null))[0] || []; f.busiest = {t: tt, n: busy[1], u}; }
+  // longest break and the comeback
+  let gap = 0, gi = -1;
+  for (let i = 1; i < T.length; i++){ const g = T[i] - T[i - 1]; if (g > gap){ gap = g; gi = i; } }
+  if (gi > 0 && gap >= 30 * DAY){ const back = T[gi]; const b = B.find(x => Math.abs(x.t - back) < 1000); f.comeback = {days: Math.round(gap / DAY), from: T[gi - 1], back, u: b && b.u}; }
+  // most loyal game: longest time between first and last badge
+  const span = new Map();
+  for (const b of B) if (b.u){ const s0 = span.get(b.u) || {a: b.t, z: b.t, n: 0}; if (b.t < s0.a) s0.a = b.t; if (b.t > s0.z) s0.z = b.t; s0.n++; span.set(b.u, s0); }
+  const loyal = [...span.entries()].filter(([, v]) => v.n >= 2).sort((a, b) => (b[1].z - b[1].a) - (a[1].z - a[1].a))[0];
+  if (loyal && loyal[1].z - loyal[1].a > 60 * DAY) f.loyal = {u: loyal[0], ...loyal[1]};
+  // most popular game played vs hidden gem
+  const withVisits = [...new Set(all.map(b => b.u))].filter(u => G[u] && G[u].visits > 0);
+  if (withVisits.length >= 4){
+    withVisits.sort((a, b) => G[b].visits - G[a].visits);
+    f.popular = withVisits[0]; f.gem = withVisits[withVisits.length - 1];
   }
   // longest streak
-  const dayNums = [...new Set(B.map(b => Math.floor(Date.UTC(b.t.getFullYear(), b.t.getMonth(), b.t.getDate()) / DAY)))].sort((a, b) => a - b);
+  const dayNums = [...new Set(T.map(t => Math.floor(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / DAY)))].sort((a, b) => a - b);
   let best = 0, run = 0, end = null;
   dayNums.forEach((d0, i) => { run = i && d0 === dayNums[i - 1] + 1 ? run + 1 : 1; if (run > best){ best = run; end = d0; } });
   if (best >= 2) f.streak = {n: best, end: new Date(end * DAY)};
@@ -224,11 +269,14 @@ function facts(d){
   if (d.rarest && d.rarest.own != null){ const r = all.find(b => b.id === d.rarest.id); f.rarest = {...d.rarest, t: r && r.at ? new Date(r.at) : null}; }
   const byU = countBy(all, b => b.u || null);
   f.complete = [...byU.entries()].filter(([u, n]) => G[u] && G[u].totalBadges && n >= G[u].totalBadges).map(([u]) => u).slice(0, 4);
+  const yrAll = T.filter(t => t.getFullYear() === now.getFullYear()).length;
   const yr = B.filter(b => b.t.getFullYear() === now.getFullYear());
-  if (yr.length){ const [u] = topOf(countBy(yr, b => b.u || null))[0] || []; f.thisYear = {n: yr.length, u}; }
+  if (yrAll){ const [u] = topOf(countBy(yr, b => b.u || null))[0] || []; f.thisYear = {n: yrAll, u}; }
   // people
   const gs = P.groups || [];
   f.topRank = gs.slice().sort((a, b) => (b.rank || 0) - (a.rank || 0))[0];
+  f.owned = gs.filter(g => g.rank === 255);
+  f.bigGroup = gs.slice().sort((a, b) => (b.members || 0) - (a.members || 0))[0];
   return f;
 }
 
@@ -241,6 +289,7 @@ const L = (t, c = '') => `<div class="lbl pop ${c}">${esc(t)}</div>`;
 const T = (t, c = 'd1') => `<h2 class="ttl pop ${c}">${t}</h2>`;
 const N = (n, pre = '', post = '', c = 'd2') => `<div class="big pop ${c}" data-to="${n}" data-pre="${esc(pre)}" data-post="${esc(post)}">${esc(pre)}${fmt(n)}${esc(post)}</div>`;
 const S = (t, c = 'd3') => `<p class="sub pop ${c}">${t}</p>`;
+const compact = n => Intl.NumberFormat('en', {notation: 'compact', maximumFractionDigits: 1}).format(n || 0);
 const plural = (n, w) => fmt(n) + ' ' + w + (n === 1 ? '' : 's');
 
 function buildSlides(d){
@@ -249,10 +298,15 @@ function buildSlides(d){
   const gname = u => esc(f.game(u).name);
 
   add('lime', `${P.avatar ? `<img class="pic tall pop" src="${esc(P.avatar)}" alt="">` : `<div class="pic tall pop">${AVATAR_SVG}</div>`}${L('Roblox Rewind', 'd1')}${T('Hey ' + esc(P.displayName) + '!', 'd2')}${S("Let's look back at your time on Roblox.")}`);
+  if (P.id) add('purple', `${L('Your player number')}${T("You're Roblox player")}${N(P.id, '#', '')}${S(P.id < 1e8 ? 'That is a seriously old account. A true OG!' : P.id < 1e9 ? 'You got here before over a billion other accounts.' : 'Every Roblox account gets a number, and this one is yours.')}`);
   add('pink', `${L('It all started')}${T("You've been on Roblox for")}${N(f.days, '', ' days')}${S(`You joined on ${dateStr(f.created)}. That's ${f.years >= 1 ? plural(f.years, 'year') : 'less than a year'}!`)}`);
   if (d.badgesReason === 'private') add('night', `${L('Badges hidden')}${T("Your badges are private")}<div class="mid pop d2">🔒</div>${S('To unlock your top games, eras, streaks and rarest badge, go to Roblox <b>Settings → Privacy → Who can see my inventory</b> and choose <b>Everyone</b>. Then come back!')}`);
-  if (f.first) add('night', `${L('Where it began')}${T(d.badgesCapped ? 'Your earliest badge we found' : 'Your very first badge')}<div class="mid pop d2">${esc(f.first.name)}</div>${S(`in ${gname(f.first.u)} on ${dateStr(f.first.t)}.`)}`);
-  if (f.badgeCount) add('orange', `${L('Your Roblox in numbers')}${T("You've played")}${N(f.gamesPlayed, '', f.gamesPlayed === 1 ? ' game' : ' games')}${S(`and earned ${fmt(f.badgeCount)}${d.badgesCapped ? '+' : ''} badges over ${plural(Math.max(1, f.years), 'year')}. And that's only the games we could find!`)}`);
+  if (f.first) add('night', `${L('Where it began')}${T(d.badgesCapped ? 'Your earliest badge we found' : 'Your very first badge')}<div class="mid pop d2">${esc(f.first.name)}</div>${S(`in ${gname(f.first.u)} on ${dateStr(f.first.t)}.${!d.badgesCapped && f.first.t >= f.created && f.first.t - f.created < DAY ? ` Just ${plural(Math.max(1, Math.round((f.first.t - f.created) / 60000)), 'minute')} after you made your account. Speedrun!` : ''}`)}`);
+  if (f.badgeCount) add('orange', `${L('Your Roblox in numbers')}${T("You've played")}${N(f.gamesPlayed, '', f.gamesPlayed === 1 ? ' game' : ' games')}${S(`and earned ${fmt(f.badgeCount)}${d.badgesTotalExact === false ? '+' : ''} badges over ${plural(Math.max(1, f.years), 'year')}. And that's only the games we could find!`)}`);
+  if (f.perYear && f.perYear.length >= 2){
+    const max = Math.max(...f.perYear.map(x => x.n)), best = f.perYear.find(x => x.n === max);
+    add('orange', `${L('Your badge years')}${T(`${best.y} was your biggest year`)}<div class="chart pop d2">${f.perYear.slice(-8).map(x => `<div class="col${x === best ? ' hi' : ''}"><b>${fmt(x.n)}</b><i data-h="${Math.max(3, Math.round(x.n / max * 100))}"></i><span>'${String(x.y).slice(2)}</span></div>`).join('')}</div>${S(`${fmt(best.n)} badges in ${best.y}.`, 'd3')}`);
+  }
   if (f.topNow){
     const g = f.game(f.topNow.u);
     add('cyan', `${L(f.win.title)}<div class="pop d1">${icon(g)}</div>${T(gname(f.topNow.u), 'd2')}${N(f.topNow.n, '', f.topNow.n === 1 ? ' badge' : ' badges', 'd3')}${S(`earned ${f.win.label} · last badge ${ago(f.topNow.last)}${g.playing ? ` · ${fmt(g.playing)} playing now` : ''}`, 'd4')}`);
@@ -263,18 +317,33 @@ function buildSlides(d){
   if (f.eras.length >= 2){
     add('red', `${L('Your Roblox eras')}${T('Every year had its game')}<ul class="list">${f.eras.map((e, i) => `<li class="pop d${Math.min(5, i + 1)}"><span class="n" style="width:auto;font-size:18px">${e.y}</span>${icon(f.game(e.u), 'li')}<span class="nm">${gname(e.u)}<small>${plural(e.n, 'badge')} that year</small></span><span></span></li>`).join('')}</ul>`);
   }
+  if (f.loyal){
+    const yrs = (f.loyal.z - f.loyal.a) / (365.25 * DAY), m = Math.round((f.loyal.z - f.loyal.a) / (30.4 * DAY));
+    add('wood', `${L('Your most loyal game')}<div class="pop d1">${icon(f.game(f.loyal.u))}</div>${T(gname(f.loyal.u), 'd2')}<div class="big pop d3">${yrs >= 1 ? esc(yrs.toFixed(yrs >= 2 ? 0 : 1)) + (yrs >= 1.95 ? ' years' : ' year') : m + ' months'}</div>${S(`You kept coming back, from ${dateStr(f.loyal.a)} to ${dateStr(f.loyal.z)}.`, 'd4')}`);
+  }
+  if (f.busiest) add('cyan', `${L('Your busiest day ever')}${T(esc(dateStr(f.busiest.t)))}${N(f.busiest.n, '', ' badges', 'd2')}${S(f.busiest.u ? `in one day, mostly in ${gname(f.busiest.u)}. What a grind!` : 'in a single day. What a grind!')}`);
   if (f.bigMonth && f.bigMonth.n >= 2) add('purple', `${L('Your biggest month')}${T(esc(f.bigMonth.name))}${N(f.bigMonth.n, '', ' badges')}${S('Your most active month ever. What were you up to?')}`);
   if (f.persona){
     add('lime', `${L('Your Roblox personality')}<div class="big pop d1" style="font-size:clamp(44px,10vw,80px)">${esc(f.persona[0])}</div>${S(`${f.genres[0].pct}% of the games you've played are ${esc(f.genres[0].g)}. ${esc(f.persona[1])}`, 'd2')}<div class="bars">${f.genres.map((g, i) => `<div class="bar pop d${i + 3}"><i data-w="${g.pct}"></i><span>${i + 1}. ${esc(g.g)}</span><span>${g.pct}%</span></div>`).join('')}</div>`);
   }
   if (f.when){
     const W = {night: ["You're a Night Owl", 'after 9 PM'], morning: ["You're an Early Bird", 'before noon'], afternoon: ["You're an Afternoon Adventurer", 'between noon and 5 PM'], evening: ["You're an Evening Explorer", 'between 5 and 9 PM']}[f.when.s];
-    add('pink', `${L('When you play')}${T(W[0])}${N(f.when.pct, '', '%')}${S(`of your badges were earned ${W[1]}. Your favourite day to play: ${f.when.day}.`)}`);
+    const hmax = Math.max(...f.when.hours, 1);
+    add('pink', `${L('Your Roblox clock')}${T(W[0])}<div class="chart clock pop d2">${f.when.hours.map((n, h) => `<div class="col"><i data-h="${Math.max(2, Math.round(n / hmax * 100))}"></i><span>${h % 6 === 0 ? (h === 0 ? '12a' : h === 12 ? '12p' : h < 12 ? h + 'a' : (h - 12) + 'p') : '&nbsp;'}</span></div>`).join('')}</div>${S(`${f.when.pct}% of your badges were earned ${W[1]}. Favourite day: ${f.when.day}.${f.lateNight ? ` Your latest-night badge came at ${f.lateNight.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'})}. Go to bed!` : ''}`, 'd3')}`);
+    add('yellow', `${L('Weekend or weekday?')}${T(f.weekend >= 40 ? "You're a Weekend Warrior" : "You're a Weekday Grinder")}${N(f.weekend >= 40 ? f.weekend : 100 - f.weekend, '', '%')}${S(f.weekend >= 40 ? 'of your badges came on Saturdays and Sundays.' : 'of your badges came on school and work days. Sneaky!')}`);
   }
   if (f.streak) add('night', `${L('Your longest streak')}${T('You earned badges')}${N(f.streak.n, '', ' days in a row')}${S(`Ending on ${dateStr(f.streak.end)}.`)}`);
+  if (f.comeback){
+    const g = f.comeback.u ? f.game(f.comeback.u) : null;
+    add('purple', `${L('Your longest break')}${T('You took a break for')}${N(f.comeback.days, '', ' days')}${S(`from ${dateStr(f.comeback.from)} until ${dateStr(f.comeback.back)}${g ? `, when ${esc(g.name)} pulled you back in` : ''}. Welcome back!`)}`);
+  }
   if (f.rarest){
     const r = f.rarest;
     add('orange', `${L('Your rarest badge')}<div class="pop d1">${r.icon ? `<img class="pic round" src="${esc(r.icon)}" alt="">` : `<div class="pic round">★</div>`}</div>${T(esc(r.name), 'd2')}${N(r.own, '', '', 'd3')}${S(`Only ${fmt(r.own)} ${r.own === 1 ? 'player has' : 'players have'} this one, from ${gname(r.u)}.${r.t ? ' You got it ' + ago(r.t) + '.' : ''}`, 'd4')}`);
+  }
+  if (f.popular && f.gem && f.popular !== f.gem){
+    const a = f.game(f.popular), b = f.game(f.gem);
+    add('red', `${L('Big hits and hidden gems')}${T('From the biggest to the tiniest')}<div class="duo"><div class="pop d2"><span class="k">Most popular</span>${icon(a)}<span class="nm">${esc(a.name)}</span><span>${compact(a.visits)} visits</span></div><div class="pop d3"><span class="k">Hidden gem</span>${icon(b)}<span class="nm">${esc(b.name)}</span><span>only ${compact(b.visits)} visits</span></div></div>`);
   }
   if (f.complete.length){
     add('cyan', `${L('Completionist')}${T('You got every badge in')}<ul class="list">${f.complete.map((u, i) => `<li class="pop d${i + 2}"><span class="n">✓</span>${icon(f.game(u), 'li')}<span class="nm">${gname(u)}</span><span class="v">${fmt(f.game(u).totalBadges)}/${fmt(f.game(u).totalBadges)}</span></li>`).join('')}</ul>`);
@@ -282,7 +351,11 @@ function buildSlides(d){
   if (f.thisYear){
     add('yellow', `${L('Your ' + f.now.getFullYear())}<div class="pop d1">${icon(f.game(f.thisYear.u))}</div>${T('This year you earned', 'd2')}${N(f.thisYear.n, '', f.thisYear.n === 1 ? ' badge' : ' badges', 'd3')}${S(`Mostly in ${gname(f.thisYear.u)}.`, 'd4')}`);
   }
+  if (P.pastNames && P.pastNames.length) add('night', `${L('Also known as')}${T(`You've had ${plural(P.pastNames.length + 1, 'name')}`)}<div class="chips">${[...P.pastNames].reverse().map((n, i) => `<span class="pop d${Math.min(5, i + 2)}">${esc(n)}</span>`).join('')}<span class="pop d5" style="background:#ffe14d;color:#2a1650;text-shadow:none">${esc(P.name)} (now)</span></div>`);
   const groups = (P.groups || []).length;
+  if (groups >= 2 && f.bigGroup){
+    add('cyan', `${L('Your groups')}${T("You're in")}${N(groups, '', ' groups')}${S(`The biggest is ${esc(f.bigGroup.name)} with ${compact(f.bigGroup.members)} members.${f.owned.length ? ` You own ${plural(f.owned.length, 'group')}, like ${esc(f.owned[0].name)}. Boss move!` : ''}`)}`);
+  }
   add('red', `${L('Your people')}${T("You've got")}${N(P.friends || 0, '', P.friends === 1 ? ' friend' : ' friends')}${S(`${fmt(P.followers)} followers, and you're in ${plural(groups, 'group')}.${f.topRank ? ` Your highest rank: ${esc(f.topRank.rank === 255 ? 'Owner' : f.topRank.role)} in ${esc(f.topRank.name)}.` : ''}`)}`);
   if (d.outfit && d.outfit.count){
     const o = d.outfit, top = o.items && o.items[0];
@@ -294,10 +367,10 @@ function buildSlides(d){
     const pets = Array.isArray(s.Pets) ? s.Pets.length : s.Pets && typeof s.Pets === 'object' ? Object.keys(s.Pets).length : 0;
     const biomes = s.Biomes ? (Array.isArray(s.Biomes) ? s.Biomes.length : Object.values(s.Biomes).filter(Boolean).length) : 0;
     const money = s.Money ?? s.Coins;
-    add('wood', `${L('In Woodcutting Simulator')}<div class="pic pop d1" style="background:#c8792b;font-size:56px">🪓</div>${T(pt ? "You've chopped trees for" : 'Your lumberjack life', 'd2')}${pt ? `<div class="big pop d3">${esc(dur(pt.totalSeconds))}</div>` : money != null ? N(money, '$', '', 'd3') : ''}${S([pt && pt.firstJoin ? `first played ${ago(new Date(pt.firstJoin * 1000))}` : '', money != null && pt ? `$${fmt(money)} in the bank` : '', pets ? plural(pets, 'pet') : '', biomes ? `${biomes}/5 biomes unlocked` : ''].filter(Boolean).join(' · '), 'd4')}`);
+    add('wood', `${L('In Woodcutting Simulator')}<div class="pic pop d1" style="background:#c8792b;font-size:56px">🪓</div>${T(pt ? "You've chopped trees for" : 'Your lumberjack life', 'd2')}${pt ? `<div class="big pop d3">${esc(dur(pt.totalSeconds))}</div>` : money != null ? N(money, '$', '', 'd3') : ''}${S([pt && pt.longestSession ? `longest session ${esc(dur(pt.longestSession))}` : '', pt && pt.firstJoin ? `first played ${ago(new Date(pt.firstJoin * 1000))}` : '', money != null && pt ? `$${fmt(money)} in the bank` : '', pets ? plural(pets, 'pet') : '', biomes ? `${biomes}/5 biomes unlocked` : ''].filter(Boolean).join(' · '), 'd4')}`);
   }
   // summary
-  const rows = [['Days on Roblox', fmt(f.days)], ['Games played', fmt(f.gamesPlayed)], ['Badges earned', fmt(f.badgeCount) + (d.badgesCapped ? '+' : '')],
+  const rows = [['Days on Roblox', fmt(f.days)], ['Games played', fmt(f.gamesPlayed)], ['Badges earned', fmt(f.badgeCount) + (d.badgesTotalExact === false ? '+' : '')],
     f.topNow && ['Top game', f.game(f.topNow.u).name], f.persona && ['Personality', f.persona[0]], f.streak && ['Longest streak', f.streak.n + ' days'],
     ['Friends', fmt(P.friends)], d.outfit && d.outfit.count && ['Outfit worth', 'R$ ' + fmt(d.outfit.total)]].filter(Boolean);
   add('lime', `${L("That's a wrap")}${T(esc(P.displayName) + "'s Rewind")}<div class="sum pop d2">${rows.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div><div class="btns pop d3"><button class="go" type="button" data-act="share">Share it!</button><button class="ghost" type="button" data-act="replay">Replay</button><button class="ghost" type="button" data-act="new">Look up someone else</button></div>`);
@@ -317,7 +390,7 @@ function show(i){
   bubbles(el.firstChild, (cur + 1) * 0.137);
   [...$('#prog').children].forEach((p, k) => p.firstChild.style.width = k < cur ? '100%' : '0');
   el.querySelectorAll('[data-to]').forEach(countUp);
-  requestAnimationFrame(() => el.querySelectorAll('[data-w]').forEach(b => b.style.width = b.dataset.w + '%'));
+  requestAnimationFrame(() => { el.querySelectorAll('[data-w]').forEach(b => b.style.width = b.dataset.w + '%'); el.querySelectorAll('[data-h]').forEach(b => b.style.height = b.dataset.h + '%'); });
 }
 function countUp(el){
   const to = +el.dataset.to, pre = el.dataset.pre, post = el.dataset.post;
@@ -409,10 +482,10 @@ $('#sample').addEventListener('click', () => play(demo()));
 function demo(){
   let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   const games = {
-    1: {name: 'Pet Island Tycoon', genre: 'Simulation', playing: 18400, totalBadges: 12}, 2: {name: 'Mega Obby 500', genre: 'Obby & Platformer', playing: 6200},
-    3: {name: 'Zombie Escape', genre: 'Survival', playing: 9100}, 4: {name: 'Pizza Shop Simulator', genre: 'Simulation', playing: 3300},
-    5: {name: 'Woodcutting Simulator', genre: 'Simulation', playing: 420, totalBadges: 9}, 6: {name: 'Sword Fighting Arena', genre: 'Action', playing: 2500},
-    7: {name: 'Bakery Roleplay', genre: 'Roleplay & Avatar Sim', playing: 7800}, 8: {name: 'Haunted Mansion', genre: 'Survival', playing: 1200},
+    1: {name: 'Pet Island Tycoon', genre: 'Simulation', playing: 18400, totalBadges: 12, visits: 2.1e9}, 2: {name: 'Mega Obby 500', genre: 'Obby & Platformer', playing: 6200, visits: 4.8e8},
+    3: {name: 'Zombie Escape', genre: 'Survival', playing: 9100, visits: 9.6e8}, 4: {name: 'Pizza Shop Simulator', genre: 'Simulation', playing: 3300},
+    5: {name: 'Woodcutting Simulator', genre: 'Simulation', playing: 420, totalBadges: 9, visits: 18400}, 6: {name: 'Sword Fighting Arena', genre: 'Action', playing: 2500},
+    7: {name: 'Bakery Roleplay', genre: 'Roleplay & Avatar Sim', playing: 7800}, 8: {name: 'Haunted Mansion', genre: 'Survival', playing: 1200, visits: 3.1e7},
     9: {name: 'Racing Rivals', genre: 'Sports & Racing', playing: 4100}, 10: {name: 'Mining Legends', genre: 'Simulation', playing: 5600},
   };
   const now = Date.now(), badges = [];
@@ -433,12 +506,12 @@ function demo(){
   badges.sort((a, b) => b.at.localeCompare(a.at));
   const first = badges[badges.length - 1]; first.name = 'Rookie Ninja';
   return {
-    profile: {id: 1, name: 'WoodChopper_Kai', displayName: 'Kai', created: '2020-01-12T10:00:00Z', friends: 210, followers: 1340, following: 88, avatar: null, headshot: null,
-      groups: [{name: 'Lumber Legends', role: 'Admin', rank: 250}, {name: 'Obby Speedrunners', role: 'Member', rank: 1}, {name: 'Pet Collectors Club', role: 'Officer', rank: 100}]},
+    profile: {id: 1520443981, pastNames: ['kai_2011', 'KaiTheBuilder'], name: 'WoodChopper_Kai', displayName: 'Kai', created: '2020-01-12T10:00:00Z', friends: 210, followers: 1340, following: 88, avatar: null, headshot: null,
+      groups: [{name: 'Lumber Legends', role: 'Admin', rank: 250, members: 15420}, {name: 'Obby Speedrunners', role: 'Member', rank: 1, members: 220100}, {name: 'Pet Collectors Club', role: 'Officer', rank: 100, members: 980}, {name: 'Kai Builds', role: 'Owner', rank: 255, members: 41}]},
     badges, badgesCapped: false, games,
     rarest: {id: badges[40].id, name: 'Win mission A2 on hard', u: 6, own: 1311, icon: null},
     outfit: {count: 8, total: 303, items: [{name: 'Greater Knife Aura', price: 140}, {name: 'Classic Shades', price: 75}]},
-    game: {enabled: true, playtime: {firstJoin: now / 1000 - 23 * 86400, totalSeconds: 41 * 3600 + 17 * 60}, stats: {Money: 48250, Pets: [1, 2, 3, 4, 5, 6], Biomes: {Starter: true, Winter: true, Tropical: true}}},
+    game: {enabled: true, playtime: {firstJoin: now / 1000 - 23 * 86400, totalSeconds: 41 * 3600 + 17 * 60, longestSession: 3 * 3600 + 12 * 60}, stats: {Money: 48250, Pets: [1, 2, 3, 4, 5, 6], Biomes: {Starter: true, Winter: true, Tropical: true}}},
   };
 }
 

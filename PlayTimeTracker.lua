@@ -19,6 +19,7 @@ local store = DataStoreService:GetDataStore("PlayStats_v1")
 local AUTOSAVE_EVERY = 120 -- seconds
 
 local sessionStart = {} -- [userId] = os.time() of the last save point
+local sessionBegan = {} -- [userId] = os.time() when this visit started
 
 local function update(userId, fn)
 	local ok, err = pcall(function()
@@ -35,6 +36,7 @@ end
 local function onJoin(player)
 	local now = os.time()
 	sessionStart[player.UserId] = now
+	sessionBegan[player.UserId] = now
 	update(player.UserId, function(data)
 		data.firstJoin = data.firstJoin or now
 		data.lastSeen = now
@@ -50,8 +52,10 @@ local function flush(player, leaving)
 	if not start then return end
 	local now = os.time()
 	local elapsed = math.max(0, now - start)
+	local sessionLength = now - (sessionBegan[player.UserId] or start)
 	if leaving then
 		sessionStart[player.UserId] = nil
+		sessionBegan[player.UserId] = nil
 	else
 		sessionStart[player.UserId] = now
 	end
@@ -59,6 +63,7 @@ local function flush(player, leaving)
 		data.firstJoin = data.firstJoin or start
 		data.lastSeen = now
 		data.totalSeconds = (data.totalSeconds or 0) + elapsed
+		data.longestSession = math.max(data.longestSession or 0, sessionLength)
 		data.name = player.Name
 		return data
 	end)

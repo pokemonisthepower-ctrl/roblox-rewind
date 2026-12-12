@@ -162,7 +162,8 @@ async function allBadges(id) {
   const OLD = Math.min(100, Math.floor(MAX_BADGES / 5));
   const take = items.length > MAX_BADGES ? items.slice(0, MAX_BADGES - OLD).concat(items.slice(-OLD)) : items;
   await pool(take, 16, async b => { const info = await badgeInfo(b.id); if (info) Object.assign(b, info); });
-  return { list: take.filter(b => b.name), capped, reason: null };
+  const times = items.map(i => Math.floor(Date.parse(i.at) / 1000)).filter(Boolean);
+  return { list: take.filter(b => b.name), capped, reason: null, times, total: items.length, totalExact: !token };
 }
 
 async function gamesInfo(uids) {
@@ -256,6 +257,9 @@ async function rewind(id) {
     badges: badges.list.map(({ id, name, u, at }) => ({ id, name, u, at })),
     badgesCapped: badges.capped,
     badgesReason: badges.reason,
+    badgeTimes: badges.times || [],
+    badgesTotal: badges.total || badges.list.length,
+    badgesTotalExact: badges.totalExact !== false,
     games, rarest, outfit: fit, game,
   };
 }
