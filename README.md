@@ -9,7 +9,7 @@ How to use it:
 - Share links look like `yoursite/?u=Username`.
 - Slides with no data are skipped. For example, a player with no streak gets no streak slide.
 
-**Where the facts come from:** almost everything is worked out from the player's **badges**: when each one was earned and which game it came from. Games where a player earned no badges can't be seen, because Roblox doesn't publish play history. For speed, the site reads each player's 1,000 most recent badges. You can raise this with `MAX_BADGES=3000`.
+**Where the facts come from:** almost everything is worked out from the player's **badges**: when each one was earned and which game it came from. Games where a player earned no badges can't be seen, because Roblox doesn't publish play history. For speed, the site reads each player's 500 most recent badges. You can raise this with `MAX_BADGES=1000`.
 
 **Outfit worth** adds up the current price of each item the avatar is wearing. Limited items use their lowest resale price, and free or off-sale items count as R$ 0.
 
@@ -34,23 +34,22 @@ Your game doesn't save playtime yet. This adds it.
 
 Playtime only starts counting from now. Players who played before this get their "first played" date from their next visit.
 
-## Part C: Let the site read your game's saves
-Roblox only lets the site read your game's saves with an **API key**. Think of it as a password, and never share it.
-1. Go to **create.roblox.com/dashboard/credentials**, then **API Keys** → **Create API Key**.
-2. Name it `Player lookup`.
-3. Under **Access Permissions**, pick **universe-datastores.objects** (or "DataStores"), choose your game, and tick **Read entry** only. Read-only means the site can never change anyone's save.
-4. Under **Security → Accepted IP Addresses**, add `0.0.0.0/0`. This allows any computer. You can tighten it later.
-5. Click **Save & Generate Key** and copy it.
-6. Start the site with the key:
-   - **Windows (cmd):** `set ROBLOX_API_KEY=paste-key-here && npm start`
-   - **Mac:** `ROBLOX_API_KEY=paste-key-here npm start`
+## Part C: Add a Roblox API key (needed for the badge slides)
+Roblox only shares a player's badges, and your game's saves, through its **Open Cloud API**, which needs an API key. Think of the key as a password, and never share it.
 
-   The terminal should say **Game stats: ON**.
-7. Look up someone who has played your **published** game. Their story gets an extra **In Woodcutting Simulator** slide.
+1. Go to **create.roblox.com/dashboard/credentials**, then **API Keys** → **Create API Key**. Name it `Roblox Rewind`.
+2. Under **Access Permissions**, add:
+   - **Inventory** (`user.inventory-item`) → **Read**. Required: this powers the badge slides (games, eras, streaks, rarest badge and so on).
+   - **DataStores** (`universe-datastores.objects`) → choose your game → **Read entry**. Optional: this adds the Woodcutting Simulator slide.
+3. Under **Security → Accepted IP Addresses**, add `0.0.0.0/0`. Your hosting's address can change, so this allows any address.
+4. Click **Save & Generate Key** and copy the key.
+5. Put the key on your server:
+   - **On Render:** open your service → **Environment** → **Add Environment Variable**, enter Key `ROBLOX_API_KEY`, paste your key as the Value, and save. Render restarts the site by itself.
+   - **On your computer:** `set ROBLOX_API_KEY=your-key && npm start` (Windows), or `ROBLOX_API_KEY=your-key npm start` (Mac).
 
-The site finds your game automatically from its place ID (`80098968953859`). If you use a different place, also set `PLACE_ID=yourPlaceId`.
+**Players with private inventories:** Roblox only shows badges for players whose inventory is public. Their story shows a slide explaining how to turn that on: **Settings → Privacy → Who can see my inventory → Everyone**.
 
-The site also works out how your game names each save (for example `Player_12345`) and prints it in the terminal. If it can't find any saves, check the `GetAsync`/`UpdateAsync` line in your **PlayerData** script and set the key format yourself, like `PLAYERDATA_KEY=Player_{id}`.
+The site finds your game automatically from its place ID (`80098968953859`), and works out how your game names each save (for example `Player_12345`). If game stats don't appear, set `PLAYERDATA_KEY=Player_{id}` to match the key format in your PlayerData script.
 
 ## Part D (optional): Put it online with your own link
 1. Upload these files to a new **GitHub** repository.

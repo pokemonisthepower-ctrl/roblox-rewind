@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Roblox Rewind</title>
+<title>Roblox Rewind – your Roblox story, Wrapped-style</title>
+<meta name="description" content="Type any Roblox username and see their Roblox Rewind: days on Roblox, top games, badges, rarest badge, personality, friends and how much their avatar is worth.">
+<meta property="og:title" content="Roblox Rewind">
+<meta property="og:description" content="Your Roblox story, Wrapped-style. Type any username to see days on Roblox, top games, badges and avatar worth.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#7b2ff7">
 <meta name="claude:search" content="Roblox Rewind: a Wrapped-style story site. Type a Roblox username and tap through full-screen colourful slides with floating bubbles: days on Roblox and join date, first badge, games played, top game right now, top games, yearly eras, biggest month, Roblox personality by genre, night owl or early bird, longest badge streak, rarest badge, completionist games, this year's badges, friends and groups, avatar outfit worth in Robux, woodcutting simulator playtime and stats, and a shareable summary card.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -245,7 +250,8 @@ function buildSlides(d){
 
   add('lime', `${P.avatar ? `<img class="pic tall pop" src="${esc(P.avatar)}" alt="">` : `<div class="pic tall pop">${AVATAR_SVG}</div>`}${L('Roblox Rewind', 'd1')}${T('Hey ' + esc(P.displayName) + '!', 'd2')}${S("Let's look back at your time on Roblox.")}`);
   add('pink', `${L('It all started')}${T("You've been on Roblox for")}${N(f.days, '', ' days')}${S(`You joined on ${dateStr(f.created)}. That's ${f.years >= 1 ? plural(f.years, 'year') : 'less than a year'}!`)}`);
-  if (f.first) add('night', `${L('Where it began')}${T('Your very first badge')}<div class="mid pop d2">${esc(f.first.name)}</div>${S(`in ${gname(f.first.u)} on ${dateStr(f.first.t)}.`)}`);
+  if (d.badgesReason === 'private') add('night', `${L('Badges hidden')}${T("Your badges are private")}<div class="mid pop d2">🔒</div>${S('To unlock your top games, eras, streaks and rarest badge, go to Roblox <b>Settings → Privacy → Who can see my inventory</b> and choose <b>Everyone</b>. Then come back!')}`);
+  if (f.first) add('night', `${L('Where it began')}${T(d.badgesCapped ? 'Your earliest badge we found' : 'Your very first badge')}<div class="mid pop d2">${esc(f.first.name)}</div>${S(`in ${gname(f.first.u)} on ${dateStr(f.first.t)}.`)}`);
   if (f.badgeCount) add('orange', `${L('Your Roblox in numbers')}${T("You've played")}${N(f.gamesPlayed, '', f.gamesPlayed === 1 ? ' game' : ' games')}${S(`and earned ${fmt(f.badgeCount)}${d.badgesCapped ? '+' : ''} badges over ${plural(Math.max(1, f.years), 'year')}. And that's only the games we could find!`)}`);
   if (f.topNow){
     const g = f.game(f.topNow.u);

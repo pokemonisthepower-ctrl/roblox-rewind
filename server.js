@@ -113,7 +113,7 @@ async function gameData(id) {
 }
 
 /* ---------------- Rewind (story) data ---------------- */
-const MAX_BADGES = Number(process.env.MAX_BADGES || 1000);
+const MAX_BADGES = Number(process.env.MAX_BADGES || 500);
 const chunk = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
 async function pool(items, n, fn) {
   const out = new Array(items.length); let i = 0;
@@ -121,26 +121,43 @@ async function pool(items, n, fn) {
   return out;
 }
 
+// Badge details are the same for everyone, so remember them across lookups.
+const badgeInfoCache = new Map();
+async function badgeInfo(bid) {
+  if (badgeInfoCache.has(bid)) return badgeInfoCache.get(bid);
+  const j = await safe(getJson(`https://badges.roblox.com/v1/badges/${bid}`));
+  if (!j) return null;
+  const u = j.awardingUniverse || {};
+  const v = { name: j.displayName || j.name, u: u.id || 0, uName: u.name || null, own: j.statistics ? j.statistics.awardedCount : null };
+  badgeInfoCache.set(bid, v);
+  if (badgeInfoCache.size > 100000) badgeInfoCache.delete(badgeInfoCache.keys().next().value);
+  return v;
+}
+
+// A player's badges and when they earned them, via Roblox Open Cloud (needs an API key
+// with Inventory read permission, and only works when the player's inventory is public).
 async function allBadges(id) {
-  const list = []; let cursor = '';
-  while (list.length < MAX_BADGES) {
-    const j = await getJson(`https://badges.roblox.com/v1/users/${id}/badges?limit=100&sortOrder=Desc${cursor ? '&cursor=' + encodeURIComponent(cursor) : ''}`);
-    for (const b of j.data || []) {
-      const u = b.awardingUniverse || {};
-      list.push({ id: b.id, name: b.displayName || b.name, u: u.id || (b.awarder && b.awarder.id) || 0, uName: u.name || null,
-        own: b.statistics ? b.statistics.awardedCount : null });
+  if (!API_KEY) return { list: [], capped: false, reason: 'nokey' };
+  const items = []; let token = '';
+  while (items.length < MAX_BADGES) {
+    const r = await fetch(`https://apis.roblox.com/cloud/v2/users/${id}/inventory-items?maxPageSize=100&filter=${encodeURIComponent('badges=true')}${token ? '&pageToken=' + encodeURIComponent(token) : ''}`, { headers: { 'x-api-key': API_KEY } });
+    if (r.status === 401 || r.status === 403) {
+      const body = await r.text().catch(() => '');
+      console.warn(`[badges] inventory ${r.status} for user ${id}: ${body.slice(0, 200)}`);
+      if (items.length) break;
+      return { list: [], capped: false, reason: r.status === 401 ? 'badkey' : 'private' };
     }
-    if (!j.nextPageCursor) break;
-    cursor = j.nextPageCursor;
+    if (!r.ok) throw new Error('inventory ' + r.status);
+    const j = await r.json();
+    for (const it of j.inventoryItems || []) if (it.badgeDetails) items.push({ id: Number(it.badgeDetails.badgeId), at: it.addTime || null });
+    token = j.nextPageToken;
+    if (!token) break;
   }
-  // when each badge was earned
-  const dates = new Map();
-  await pool(chunk(list.map(b => b.id), 100), 3, async ids => {
-    const j = await safe(getJson(`https://badges.roblox.com/v1/users/${id}/badges/awarded-dates?badgeIds=${ids.join(',')}`));
-    for (const d of (j && j.data) || []) dates.set(d.badgeId, d.awardedDate);
-  });
-  for (const b of list) b.at = dates.get(b.id) || null;
-  return { list, capped: list.length >= MAX_BADGES };
+  items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const capped = items.length >= MAX_BADGES;
+  const take = items.slice(0, MAX_BADGES);
+  await pool(take, 10, async b => { const info = await badgeInfo(b.id); if (info) Object.assign(b, info); });
+  return { list: take.filter(b => b.name), capped, reason: null };
 }
 
 async function gamesInfo(uids) {
@@ -205,7 +222,7 @@ async function badgeIcon(bid) {
 async function rewind(id) {
   const [prof, badges, fit, game] = await Promise.all([
     profile(id),
-    allBadges(id).catch(() => ({ list: [], capped: false })),
+    allBadges(id).catch(e => { console.warn('[badges]', e.message); return { list: [], capped: false, reason: 'error' }; }),
     outfit(id).catch(() => null),
     gameData(id).catch(e => ({ enabled: true, error: e.message })),
   ]);
@@ -228,6 +245,7 @@ async function rewind(id) {
     profile: prof,
     badges: badges.list.map(({ id, name, u, at }) => ({ id, name, u, at })),
     badgesCapped: badges.capped,
+    badgesReason: badges.reason,
     games, rarest, outfit: fit, game,
   };
 }
@@ -254,6 +272,20 @@ http.createServer(async (req, res) => {
     if (p === '/' || p === '/index.html') {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
       return fs.createReadStream(PAGE).pipe(res);
+    }
+    if (p === '/robots.txt') {
+      res.writeHead(200, { 'content-type': 'text/plain' });
+      return res.end(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://${req.headers.host}/sitemap.xml\n`);
+    }
+    if (p === '/sitemap.xml') {
+      res.writeHead(200, { 'content-type': 'application/xml' });
+      return res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://${req.headers.host}/</loc><changefreq>weekly</changefreq></url></urlset>\n`);
+    }
+    // Google Search Console ownership file (google1234abcd.html), if one is uploaded
+    const gv = p.match(/^\/(google[a-z0-9]+\.html)$/);
+    if (gv && fs.existsSync(path.join(__dirname, gv[1]))) {
+      res.writeHead(200, { 'content-type': 'text/html' });
+      return fs.createReadStream(path.join(__dirname, gv[1])).pipe(res);
     }
     if (p === '/api/health') return json(res, 200, { ok: true, gameData: !!API_KEY });
     const m = p.match(/^\/api\/player\/([A-Za-z0-9_]{3,20})$/);
