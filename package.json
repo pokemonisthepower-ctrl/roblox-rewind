@@ -1,0 +1,9 @@
+{
+  "name": "roblox-player-lookup",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Look up a Roblox player's profile and their saved stats from your game",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

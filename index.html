@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roblox Rewind</title>
+<meta name="claude:search" content="Roblox Rewind: a Wrapped-style story site. Type a Roblox username and tap through full-screen colourful slides with floating bubbles: days on Roblox and join date, first badge, games played, top game right now, top games, yearly eras, biggest month, Roblox personality by genre, night owl or early bird, longest badge streak, rarest badge, completionist games, this year's badges, friends and groups, avatar outfit worth in Robux, woodcutting simulator playtime and stats, and a shareable summary card.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#fff;--disp:"Lilita One",Fredoka,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:#14101f;color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.screen{position:fixed;inset:0;overflow:hidden;display:grid;place-items:center;padding:max(64px,env(safe-area-inset-top)) 22px max(56px,env(safe-area-inset-bottom));text-align:center}
+.bubbles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.bubbles i{position:absolute;border-radius:50%;opacity:.42;animation:float var(--d,16s) ease-in-out infinite alternate}
+@keyframes float{from{transform:translate(0,0) scale(1)}to{transform:translate(var(--x,30px),var(--y,-40px)) scale(1.08)}}
+.content{position:relative;z-index:1;width:min(100%,680px);display:grid;justify-items:center;gap:6px}
+.lbl{text-shadow:0 1px 8px rgba(0,0,0,.35);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:13px;opacity:.9}
+.ttl{font-family:var(--disp);font-size:clamp(28px,6vw,46px);line-height:1.05;margin:0;text-shadow:0 3px 0 rgba(0,0,0,.2),0 0 22px rgba(0,0,0,.25);text-wrap:balance}
+.big{font-family:var(--disp);font-size:clamp(46px,11vw,92px);line-height:1;margin:2px 0;text-shadow:0 4px 0 rgba(0,0,0,.22),0 0 28px rgba(0,0,0,.25);font-variant-numeric:tabular-nums;text-wrap:balance}
+.mid{font-family:var(--disp);font-size:clamp(30px,7vw,54px);line-height:1.05;text-shadow:0 3px 0 rgba(0,0,0,.18);text-wrap:balance;overflow-wrap:anywhere}
+.sub{max-width:44ch;font-weight:600;text-shadow:0 1px 10px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.3);text-wrap:pretty}
+.pic{width:clamp(96px,22vw,140px);aspect-ratio:1;border-radius:24px;object-fit:cover;background:rgba(255,255,255,.2);box-shadow:0 8px 0 rgba(0,0,0,.18);display:grid;place-items:center;font-family:var(--disp);font-size:44px;margin-bottom:6px}
+.pic.round{border-radius:50%}
+.pic.tall{width:clamp(150px,34vw,220px);border-radius:28px;background:rgba(255,255,255,.18)}
+.list{list-style:none;margin:12px 0 0;padding:0;width:min(100%,520px);display:grid;gap:8px;text-align:start}
+.list li{text-shadow:0 1px 4px rgba(0,0,0,.3);display:grid;grid-template-columns:auto 46px minmax(0,1fr) auto;align-items:center;gap:12px;background:rgba(0,0,0,.2);border-radius:16px;padding:8px 14px 8px 10px;font-weight:600}
+.list .n{font-family:var(--disp);font-size:20px;width:28px;text-align:center;opacity:.85}
+.list img,.list .ph{width:46px;height:46px;border-radius:12px;object-fit:cover;display:grid;place-items:center;font-family:var(--disp);font-size:18px}
+.list .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .nm small{display:block;font-weight:500;opacity:.8;font-size:13px}
+.list .v{font-family:var(--disp);font-size:18px;white-space:nowrap}
+.bars{width:min(100%,480px);display:grid;gap:8px;margin-top:12px}
+.bar{position:relative;background:rgba(0,0,0,.22);border-radius:12px;overflow:hidden;display:flex;justify-content:space-between;padding:8px 14px;font-weight:700}
+.bar i{position:absolute;inset:0 auto 0 0;background:rgba(255,255,255,.28);width:0;transition:width 1s cubic-bezier(.2,.8,.2,1) .3s}
+.bar span{position:relative}
+.pop{animation:pop .6s cubic-bezier(.2,1.4,.4,1) both}
+.pop.d1{animation-delay:.1s}.pop.d2{animation-delay:.25s}.pop.d3{animation-delay:.4s}.pop.d4{animation-delay:.55s}.pop.d5{animation-delay:.7s}
+@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{background:linear-gradient(150deg,#ff3d8b,#7b2ff7)}
+.logo{font-family:var(--disp);font-size:clamp(44px,10vw,84px);line-height:.95;text-shadow:0 5px 0 rgba(0,0,0,.2);margin:0}
+.logo span{display:block;color:#ffe14d}
+.find{display:flex;gap:8px;background:#fff;border-radius:20px;padding:6px;width:min(100%,460px);box-shadow:0 8px 0 rgba(0,0,0,.2);margin-top:18px}
+.find input{flex:1;border:0;background:transparent;color:#1b1530;font-size:18px;padding:10px 12px;min-height:50px}
+.find input:focus-visible{outline:none}
+.find:focus-within{outline:3px solid #ffe14d;outline-offset:3px}
+.go{border:0;border-radius:16px;background:#ffe14d;color:#2a1650;font-family:var(--disp);font-size:20px;padding:0 22px;min-height:50px;cursor:pointer;box-shadow:0 4px 0 #c9a600}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #c9a600}
+.ghost{border:2px solid rgba(255,255,255,.8);background:rgba(0,0,0,.22);color:#fff;border-radius:999px;padding:8px 18px;font-weight:700;cursor:pointer;min-height:44px}
+.err{background:rgba(0,0,0,.25);border-radius:14px;padding:8px 14px;font-weight:600;margin-top:12px}
+.spin{width:64px;height:64px;border-radius:50%;border:7px solid rgba(255,255,255,.3);border-top-color:#fff;animation:sp 1s linear infinite;margin-bottom:14px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+<section class="screen" id="home">
+  <div class="bubbles" data-b></div>
+  <div class="content">
+    <div class="lbl pop">Your story in badges, games and friends</div>
+    <h1 class="logo pop d1">Roblox<span>Rewind</span></h1>
+    <p class="sub pop d2">Type any Roblox username and tap through their story.</p>
+    <form class="find pop d3" id="form">
+      <label for="q" hidden>Roblox username</label>
+      <input id="q" placeholder="Roblox username" maxlength="20" autocomplete="off" spellcheck="false" autocapitalize="off">
+      <button class="go" type="submit">Go!</button>
+    </form>
+    <div class="err" id="err" hidden></div>
+    <button class="ghost pop d4" id="sample" type="button" hidden style="margin-top:16px">Watch a sample Rewind</button>
+  </div>
+</section>
+
+<section class="screen" id="loading" hidden style="background:linear-gradient(150deg,#1fb5c9,#2a5bd7)">
+  <div class="bubbles" data-b></div>
+  <div class="content"><div class="spin"></div><div class="ttl" id="loadMsg">Digging up your badges…</div><p class="sub">Big accounts can take a few seconds.</p></div>
+</section>
+
+<style>
+#story{display:block;padding:0;cursor:pointer;user-select:none;touch-action:manipulation}
+#slide{position:absolute;inset:0;display:grid;place-items:center;padding:max(70px,env(safe-area-inset-top)) 22px max(64px,env(safe-area-inset-bottom));transition:background .5s}
+.top{position:absolute;top:0;left:0;right:0;z-index:5;padding:max(10px,env(safe-area-inset-top)) 14px 0;display:grid;gap:10px}
+.prog{display:flex;gap:4px}
+.prog div{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.35);overflow:hidden}
+.prog div i{display:block;height:100%;width:0;background:#fff}
+.bar2{display:flex;justify-content:space-between;align-items:center}
+.who{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.who img,.who .ph{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.3);object-fit:cover}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.25);color:#fff;font-size:22px;cursor:pointer;line-height:1}
+.hint{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-weight:700;font-size:14px;opacity:.85;z-index:5;pointer-events:none}
+.paused .hint::after{content:" · paused"}
+.sum{width:min(100%,520px);background:rgba(255,255,255,.95);color:#1b1530;border-radius:24px;padding:14px;margin-top:10px;box-shadow:0 8px 0 rgba(0,0,0,.18);text-align:start}
+.sum div{display:flex;justify-content:space-between;gap:12px;padding:8px 6px;border-bottom:1.5px solid #ece7f5;font-weight:600}
+.sum div:last-child{border:0}
+.sum b{font-family:var(--disp);font-weight:400;font-size:18px;text-align:end;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+.toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#fff;color:#1b1530;font-weight:700;border-radius:999px;padding:10px 18px;z-index:9}
+</style>
+<section class="screen" id="story" hidden aria-roledescription="story">
+  <div id="slide" aria-live="polite"></div>
+  <div class="top">
+    <div class="prog" id="prog"></div>
+    <div class="bar2"><div class="who" id="who"></div><button class="x" id="close" type="button" aria-label="Close">×</button></div>
+  </div>
+  <div class="hint">Tap to continue · hold to pause</div>
+</section>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n || 0).toLocaleString();
+const DAY = 864e5;
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const dateStr = d => d.toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'});
+function ago(d){
+  const days = Math.floor((Date.now() - d) / DAY);
+  if (days < 1) return 'today'; if (days === 1) return 'yesterday';
+  if (days < 31) return days + ' days ago';
+  const m = Math.floor(days / 30.4); if (m < 12) return m + (m === 1 ? ' month ago' : ' months ago');
+  const y = Math.floor(days / 365.25); return y + (y === 1 ? ' year ago' : ' years ago');
+}
+function dur(sec){ sec = Math.round(sec || 0); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h >= 1 ? h + (h === 1 ? ' hour' : ' hours') + (h < 10 && m ? ' ' + m + 'm' : '') : m + ' minutes'; }
+function hashHue(s){ let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; }
+function icon(g, cls = 'pic'){
+  if (g && g.icon) return `<img class="${cls}" src="${esc(g.icon)}" alt="">`;
+  const n = (g && g.name) || '?';
+  const ini = n.replace(/[^A-Za-z0-9 ]/g, '').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+  return `<div class="${cls === 'pic' ? 'pic' : 'ph'}" style="background:hsl(${hashHue(n)} 70% 45%)">${esc(ini)}</div>`;
+}
+const AVATAR_SVG = '<svg viewBox="0 0 100 130" width="70%" aria-hidden="true"><rect x="32" y="8" width="36" height="34" rx="7" fill="#ffd9a8"/><rect x="40" y="21" width="5" height="6" fill="#1b1530"/><rect x="55" y="21" width="5" height="6" fill="#1b1530"/><path d="M42 33q8 5 16 0" stroke="#1b1530" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="26" y="44" width="48" height="40" rx="5" fill="#3ee08f"/><rect x="12" y="46" width="13" height="36" rx="4" fill="#ffd9a8"/><rect x="75" y="46" width="13" height="36" rx="4" fill="#ffd9a8"/><rect x="28" y="84" width="20" height="40" rx="3" fill="#4f7bff"/><rect x="52" y="84" width="20" height="40" rx="3" fill="#4f7bff"/></svg>';
+
+/* ---------- bubbles ---------- */
+const BUB = ['#ff4f8b','#4f7bff','#ffd23f','#3ee08f','#ff8a3d','#b46bff','#3ed6ff','#ff5b5b'];
+function bubbles(el, seed = Math.random()){
+  let r = seed * 9301 + 49297; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+  el.innerHTML = Array.from({length: 6}, () => {
+    const s = 28 + rnd() * 34;
+    return `<i style="width:${s}vmax;height:${s}vmax;left:${rnd() * 100 - s / 2}%;top:${rnd() * 100 - s / 2}%;background:${BUB[Math.floor(rnd() * BUB.length)]};--d:${12 + rnd() * 10}s;--x:${(rnd() - .5) * 120}px;--y:${(rnd() - .5) * 120}px"></i>`;
+  }).join('');
+}
+document.querySelectorAll('[data-b]').forEach(b => bubbles(b));
+
+/* ---------- turning raw data into story facts ---------- */
+const PERSONALITY = {
+  'Simulation': ['The Grinder', 'You love leveling up, one click at a time.'],
+  'Action': ['The Fighter', 'Always where the action is.'],
+  'Obby & Platformer': ['The Jumper', 'No obby is too hard for you.'],
+  'Roleplay & Avatar Sim': ['The Storyteller', 'Every server is a new story.'],
+  'Adventure': ['The Explorer', 'Always looking for the next world.'],
+  'Survival': ['The Survivor', 'You always make it out alive.'],
+  'Shooter': ['The Sharpshooter', 'Aim first, ask questions later.'],
+  'RPG': ['The Hero', 'Quests, loot and glory.'],
+  'Party & Casual': ['The Party Starter', 'Games are better with friends.'],
+  'Puzzle': ['The Brain', 'You solve what others give up on.'],
+  'Sports & Racing': ['The Athlete', 'Fast hands, faster feet.'],
+  'Strategy': ['The Mastermind', 'Always three moves ahead.'],
+  'Horror': ['The Brave One', 'Nothing scares you. Almost.'],
+  'Tycoon': ['The Tycoon', 'Building an empire, one dropper at a time.'],
+};
+function countBy(arr, key){ const m = new Map(); for (const x of arr){ const k = key(x); if (k != null) m.set(k, (m.get(k) || 0) + 1); } return m; }
+const topOf = m => [...m.entries()].sort((a, b) => b[1] - a[1]);
+
+function facts(d){
+  const now = new Date(), P = d.profile, G = d.games || {};
+  const game = u => G[u] || {name: 'a Roblox game'};
+  const all = d.badges || [];
+  const B = all.filter(b => b.at).map(b => ({...b, t: new Date(b.at)})).sort((a, b) => a.t - b.t);
+  const created = new Date(P.created);
+  const f = {P, G, game, all, B, now, created};
+  f.days = Math.max(0, Math.floor((now - created) / DAY));
+  f.years = Math.floor(f.days / 365.25);
+  f.gamesPlayed = new Set(all.map(b => b.u).filter(Boolean)).size;
+  f.badgeCount = all.length;
+  // top game lately
+  for (const [days, label, title] of [[30, 'in the last 30 days', 'Your top game right now'], [90, 'in the last 3 months', 'Your top game lately'], [365, 'in the past year', 'Your top game this year'], [1e6, 'of all time', 'Your all-time top game']]){
+    const win = B.filter(b => now - b.t < days * DAY);
+    if (win.length){ f.win = {list: topOf(countBy(win, b => b.u || null)), label, title, badges: win}; break; }
+  }
+  if (f.win && f.win.list.length){
+    const [u, n] = f.win.list[0];
+    const last = f.win.badges.filter(b => b.u === u).pop();
+    f.topNow = {u, n, last: last && last.t};
+  }
+  // eras
+  const byYear = new Map();
+  for (const b of B){ const y = b.t.getFullYear(); if (!byYear.has(y)) byYear.set(y, []); byYear.get(y).push(b); }
+  f.eras = [...byYear.entries()].sort((a, b) => b[0] - a[0]).slice(0, 7).map(([y, list]) => { const [u, n] = topOf(countBy(list, b => b.u || null))[0] || []; return {y, u, n, total: list.length}; }).filter(e => e.u);
+  // biggest month
+  const months = topOf(countBy(B, b => b.t.getFullYear() * 12 + b.t.getMonth()));
+  if (months.length){ const [k, n] = months[0]; f.bigMonth = {name: MONTHS[k % 12] + ' ' + Math.floor(k / 12), n}; }
+  // personality
+  const genres = countBy([...new Set(all.map(b => b.u).filter(Boolean))], u => G[u] && G[u].genre || null);
+  const known = [...genres.values()].reduce((a, b) => a + b, 0);
+  if (known >= 3){ f.genres = topOf(genres).slice(0, 3).map(([g, n]) => ({g, pct: Math.round(n / known * 100)})); f.persona = PERSONALITY[f.genres[0].g] || ['The All-Rounder', 'A little bit of everything.']; }
+  // when you play
+  if (B.length >= 8){
+    const slot = h => h >= 21 || h < 5 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
+    const [s, n] = topOf(countBy(B, b => slot(b.t.getHours())))[0];
+    const [wd] = topOf(countBy(B, b => b.t.getDay()))[0];
+    f.when = {s, pct: Math.round(n / B.length * 100), day: WEEKDAYS[wd]};
+  }
+  // longest streak
+  const dayNums = [...new Set(B.map(b => Math.floor(Date.UTC(b.t.getFullYear(), b.t.getMonth(), b.t.getDate()) / DAY)))].sort((a, b) => a - b);
+  let best = 0, run = 0, end = null;
+  dayNums.forEach((d0, i) => { run = i && d0 === dayNums[i - 1] + 1 ? run + 1 : 1; if (run > best){ best = run; end = d0; } });
+  if (best >= 2) f.streak = {n: best, end: new Date(end * DAY)};
+  // first badge, rarest, completionist, this year
+  if (B.length) f.first = B[0];
+  if (d.rarest && d.rarest.own != null){ const r = all.find(b => b.id === d.rarest.id); f.rarest = {...d.rarest, t: r && r.at ? new Date(r.at) : null}; }
+  const byU = countBy(all, b => b.u || null);
+  f.complete = [...byU.entries()].filter(([u, n]) => G[u] && G[u].totalBadges && n >= G[u].totalBadges).map(([u]) => u).slice(0, 4);
+  const yr = B.filter(b => b.t.getFullYear() === now.getFullYear());
+  if (yr.length){ const [u] = topOf(countBy(yr, b => b.u || null))[0] || []; f.thisYear = {n: yr.length, u}; }
+  // people
+  const gs = P.groups || [];
+  f.topRank = gs.slice().sort((a, b) => (b.rank || 0) - (a.rank || 0))[0];
+  return f;
+}
+
+/* ---------- slides ---------- */
+const BG = {
+  lime: ['#a6e22e', '#6cc417'], pink: ['#ff3d8b', '#c2186d'], night: ['#251b45', '#0f0b1f'], orange: ['#ff8a1f', '#ec4e1c'],
+  cyan: ['#2fd6f0', '#1b9fd0'], yellow: ['#ffd23f', '#f0a500'], red: ['#ff4b4b', '#c81d2f'], purple: ['#8a3dff', '#5a1fd1'], wood: ['#3fa863', '#1f6e3b'],
+};
+const L = (t, c = '') => `<div class="lbl pop ${c}">${esc(t)}</div>`;
+const T = (t, c = 'd1') => `<h2 class="ttl pop ${c}">${t}</h2>`;
+const N = (n, pre = '', post = '', c = 'd2') => `<div class="big pop ${c}" data-to="${n}" data-pre="${esc(pre)}" data-post="${esc(post)}">${esc(pre)}${fmt(n)}${esc(post)}</div>`;
+const S = (t, c = 'd3') => `<p class="sub pop ${c}">${t}</p>`;
+const plural = (n, w) => fmt(n) + ' ' + w + (n === 1 ? '' : 's');
+
+function buildSlides(d){
+  const f = facts(d), P = f.P, out = [];
+  const add = (bg, html) => out.push({bg, html});
+  const gname = u => esc(f.game(u).name);
+
+  add('lime', `${P.avatar ? `<img class="pic tall pop" src="${esc(P.avatar)}" alt="">` : `<div class="pic tall pop">${AVATAR_SVG}</div>`}${L('Roblox Rewind', 'd1')}${T('Hey ' + esc(P.displayName) + '!', 'd2')}${S("Let's look back at your time on Roblox.")}`);
+  add('pink', `${L('It all started')}${T("You've been on Roblox for")}${N(f.days, '', ' days')}${S(`You joined on ${dateStr(f.created)}. That's ${f.years >= 1 ? plural(f.years, 'year') : 'less than a year'}!`)}`);
+  if (f.first) add('night', `${L('Where it began')}${T('Your very first badge')}<div class="mid pop d2">${esc(f.first.name)}</div>${S(`in ${gname(f.first.u)} on ${dateStr(f.first.t)}.`)}`);
+  if (f.badgeCount) add('orange', `${L('Your Roblox in numbers')}${T("You've played")}${N(f.gamesPlayed, '', f.gamesPlayed === 1 ? ' game' : ' games')}${S(`and earned ${fmt(f.badgeCount)}${d.badgesCapped ? '+' : ''} badges over ${plural(Math.max(1, f.years), 'year')}. And that's only the games we could find!`)}`);
+  if (f.topNow){
+    const g = f.game(f.topNow.u);
+    add('cyan', `${L(f.win.title)}<div class="pop d1">${icon(g)}</div>${T(gname(f.topNow.u), 'd2')}${N(f.topNow.n, '', f.topNow.n === 1 ? ' badge' : ' badges', 'd3')}${S(`earned ${f.win.label} · last badge ${ago(f.topNow.last)}${g.playing ? ` · ${fmt(g.playing)} playing now` : ''}`, 'd4')}`);
+  }
+  if (f.win && f.win.list.length >= 2){
+    add('yellow', `${L('Your top games')}${T(`What you've been playing ${f.win.label}`)}<ul class="list">${f.win.list.slice(0, 5).map(([u, n], i) => `<li class="pop d${i + 1}"><span class="n">${i + 1}</span>${icon(f.game(u), 'li')}<span class="nm">${gname(u)}</span><span class="v">${plural(n, 'badge')}</span></li>`).join('')}</ul>`);
+  }
+  if (f.eras.length >= 2){
+    add('red', `${L('Your Roblox eras')}${T('Every year had its game')}<ul class="list">${f.eras.map((e, i) => `<li class="pop d${Math.min(5, i + 1)}"><span class="n" style="width:auto;font-size:18px">${e.y}</span>${icon(f.game(e.u), 'li')}<span class="nm">${gname(e.u)}<small>${plural(e.n, 'badge')} that year</small></span><span></span></li>`).join('')}</ul>`);
+  }
+  if (f.bigMonth && f.bigMonth.n >= 2) add('purple', `${L('Your biggest month')}${T(esc(f.bigMonth.name))}${N(f.bigMonth.n, '', ' badges')}${S('Your most active month ever. What were you up to?')}`);
+  if (f.persona){
+    add('lime', `${L('Your Roblox personality')}<div class="big pop d1" style="font-size:clamp(44px,10vw,80px)">${esc(f.persona[0])}</div>${S(`${f.genres[0].pct}% of the games you've played are ${esc(f.genres[0].g)}. ${esc(f.persona[1])}`, 'd2')}<div class="bars">${f.genres.map((g, i) => `<div class="bar pop d${i + 3}"><i data-w="${g.pct}"></i><span>${i + 1}. ${esc(g.g)}</span><span>${g.pct}%</span></div>`).join('')}</div>`);
+  }
+  if (f.when){
+    const W = {night: ["You're a Night Owl", 'after 9 PM'], morning: ["You're an Early Bird", 'before noon'], afternoon: ["You're an Afternoon Adventurer", 'between noon and 5 PM'], evening: ["You're an Evening Explorer", 'between 5 and 9 PM']}[f.when.s];
+    add('pink', `${L('When you play')}${T(W[0])}${N(f.when.pct, '', '%')}${S(`of your badges were earned ${W[1]}. Your favourite day to play: ${f.when.day}.`)}`);
+  }
+  if (f.streak) add('night', `${L('Your longest streak')}${T('You earned badges')}${N(f.streak.n, '', ' days in a row')}${S(`Ending on ${dateStr(f.streak.end)}.`)}`);
+  if (f.rarest){
+    const r = f.rarest;
+    add('orange', `${L('Your rarest badge')}<div class="pop d1">${r.icon ? `<img class="pic round" src="${esc(r.icon)}" alt="">` : `<div class="pic round">★</div>`}</div>${T(esc(r.name), 'd2')}${N(r.own, '', '', 'd3')}${S(`Only ${fmt(r.own)} ${r.own === 1 ? 'player has' : 'players have'} this one, from ${gname(r.u)}.${r.t ? ' You got it ' + ago(r.t) + '.' : ''}`, 'd4')}`);
+  }
+  if (f.complete.length){
+    add('cyan', `${L('Completionist')}${T('You got every badge in')}<ul class="list">${f.complete.map((u, i) => `<li class="pop d${i + 2}"><span class="n">✓</span>${icon(f.game(u), 'li')}<span class="nm">${gname(u)}</span><span class="v">${fmt(f.game(u).totalBadges)}/${fmt(f.game(u).totalBadges)}</span></li>`).join('')}</ul>`);
+  }
+  if (f.thisYear){
+    add('yellow', `${L('Your ' + f.now.getFullYear())}<div class="pop d1">${icon(f.game(f.thisYear.u))}</div>${T('This year you earned', 'd2')}${N(f.thisYear.n, '', f.thisYear.n === 1 ? ' badge' : ' badges', 'd3')}${S(`Mostly in ${gname(f.thisYear.u)}.`, 'd4')}`);
+  }
+  const groups = (P.groups || []).length;
+  add('red', `${L('Your people')}${T("You've got")}${N(P.friends || 0, '', P.friends === 1 ? ' friend' : ' friends')}${S(`${fmt(P.followers)} followers, and you're in ${plural(groups, 'group')}.${f.topRank ? ` Your highest rank: ${esc(f.topRank.rank === 255 ? 'Owner' : f.topRank.role)} in ${esc(f.topRank.name)}.` : ''}`)}`);
+  if (d.outfit && d.outfit.count){
+    const o = d.outfit, top = o.items && o.items[0];
+    add('purple', `${L('Your fit')}<div class="pop d1">${P.avatar ? `<img class="pic tall" src="${esc(P.avatar)}" alt="">` : `<div class="pic tall">${AVATAR_SVG}</div>`}</div>${T('Your current look is worth', 'd2')}${N(o.total, 'R$ ', '', 'd3')}${S(`${plural(o.count, 'item')} on you right now.${top && top.price ? ` Priciest: ${esc(top.name)} (R$ ${fmt(top.price)}).` : ''}`, 'd4')}`);
+  }
+  const g = d.game;
+  if (g && g.enabled && !g.error && (g.stats || g.playtime)){
+    const s = g.stats || {}, pt = g.playtime;
+    const pets = Array.isArray(s.Pets) ? s.Pets.length : s.Pets && typeof s.Pets === 'object' ? Object.keys(s.Pets).length : 0;
+    const biomes = s.Biomes ? (Array.isArray(s.Biomes) ? s.Biomes.length : Object.values(s.Biomes).filter(Boolean).length) : 0;
+    const money = s.Money ?? s.Coins;
+    add('wood', `${L('In Woodcutting Simulator')}<div class="pic pop d1" style="background:#c8792b;font-size:56px">🪓</div>${T(pt ? "You've chopped trees for" : 'Your lumberjack life', 'd2')}${pt ? `<div class="big pop d3">${esc(dur(pt.totalSeconds))}</div>` : money != null ? N(money, '$', '', 'd3') : ''}${S([pt && pt.firstJoin ? `first played ${ago(new Date(pt.firstJoin * 1000))}` : '', money != null && pt ? `$${fmt(money)} in the bank` : '', pets ? plural(pets, 'pet') : '', biomes ? `${biomes}/5 biomes unlocked` : ''].filter(Boolean).join(' · '), 'd4')}`);
+  }
+  // summary
+  const rows = [['Days on Roblox', fmt(f.days)], ['Games played', fmt(f.gamesPlayed)], ['Badges earned', fmt(f.badgeCount) + (d.badgesCapped ? '+' : '')],
+    f.topNow && ['Top game', f.game(f.topNow.u).name], f.persona && ['Personality', f.persona[0]], f.streak && ['Longest streak', f.streak.n + ' days'],
+    ['Friends', fmt(P.friends)], d.outfit && d.outfit.count && ['Outfit worth', 'R$ ' + fmt(d.outfit.total)]].filter(Boolean);
+  add('lime', `${L("That's a wrap")}${T(esc(P.displayName) + "'s Rewind")}<div class="sum pop d2">${rows.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div><div class="btns pop d3"><button class="go" type="button" data-act="share">Share it!</button><button class="ghost" type="button" data-act="replay">Replay</button><button class="ghost" type="button" data-act="new">Look up someone else</button></div>`);
+  out[out.length - 1].final = true;
+  return out;
+}
+
+/* ---------- story player ---------- */
+let slides = [], cur = 0, elapsed = 0, paused = false, last = 0, raf = 0, who = null;
+const DUR = 6500;
+function show(i){
+  cur = Math.max(0, Math.min(slides.length - 1, i)); elapsed = 0;
+  const s = slides[cur], [a, b] = BG[s.bg];
+  const el = $('#slide');
+  el.style.background = `linear-gradient(150deg,${a},${b})`;
+  el.innerHTML = `<div class="bubbles"></div><div class="content">${s.html}</div>`;
+  bubbles(el.firstChild, (cur + 1) * 0.137);
+  [...$('#prog').children].forEach((p, k) => p.firstChild.style.width = k < cur ? '100%' : '0');
+  el.querySelectorAll('[data-to]').forEach(countUp);
+  requestAnimationFrame(() => el.querySelectorAll('[data-w]').forEach(b => b.style.width = b.dataset.w + '%'));
+}
+function countUp(el){
+  const to = +el.dataset.to, pre = el.dataset.pre, post = el.dataset.post;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !isFinite(to)) return;
+  const t0 = performance.now(), D = 1100;
+  const step = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); el.textContent = pre + fmt(Math.round(to * e)) + post; if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function tick(t){
+  const dt = last ? t - last : 0; last = t;
+  if (!paused && !slides[cur].final){
+    elapsed += dt;
+    const bar = $('#prog').children[cur]; if (bar) bar.firstChild.style.width = Math.min(100, elapsed / DUR * 100) + '%';
+    if (elapsed >= DUR) show(cur + 1);
+  } else if (slides[cur].final){ const bar = $('#prog').children[cur]; if (bar) bar.firstChild.style.width = '100%'; }
+  raf = requestAnimationFrame(tick);
+}
+function play(d){
+  who = d;
+  slides = buildSlides(d);
+  $('#prog').innerHTML = slides.map(() => '<div><i></i></div>').join('');
+  $('#who').innerHTML = `${d.profile.headshot ? `<img src="${esc(d.profile.headshot)}" alt="">` : '<span class="ph"></span>'}<span>@${esc(d.profile.name)}</span>`;
+  showScreen('story');
+  show(0); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+}
+function showScreen(id){ for (const s of ['home', 'loading', 'story']) $('#' + s).hidden = s !== id; if (id !== 'story') cancelAnimationFrame(raf); }
+
+let holdTimer = 0, held = false;
+const story = $('#story');
+story.addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  held = false; holdTimer = setTimeout(() => { held = true; paused = true; story.classList.add('paused'); }, 220);
+});
+story.addEventListener('pointerup', e => {
+  if (e.target.closest('button')) return;
+  clearTimeout(holdTimer);
+  if (held){ paused = false; story.classList.remove('paused'); return; }
+  const x = e.clientX / innerWidth;
+  show(x < .3 ? cur - 1 : cur + 1);
+});
+story.addEventListener('pointercancel', () => { clearTimeout(holdTimer); paused = false; story.classList.remove('paused'); });
+story.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => {
+  if ($('#story').hidden) return;
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); show(cur + 1); }
+  else if (e.key === 'ArrowLeft') show(cur - 1);
+  else if (e.key === 'Escape') home();
+  else if (e.key === 'p') { paused = !paused; story.classList.toggle('paused', paused); }
+});
+$('#close').addEventListener('click', home);
+$('#slide').addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  if (b.dataset.act === 'replay') show(0);
+  if (b.dataset.act === 'new') home();
+  if (b.dataset.act === 'share'){
+    const url = SERVER ? location.origin + '/?u=' + encodeURIComponent(who.profile.name) : location.href;
+    const text = `My Roblox Rewind: ${fmt(facts(who).days)} days on Roblox!`;
+    try { if (navigator.share) await navigator.share({title: 'Roblox Rewind', text, url}); else { await navigator.clipboard.writeText(url); toast('Link copied!'); } }
+    catch { try { await navigator.clipboard.writeText(url); toast('Link copied!'); } catch { toast(url); } }
+  }
+});
+function toast(t){ const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2200); }
+function home(){ showScreen('home'); try { history.replaceState(null, '', location.pathname); } catch {} $('#q').focus(); }
+
+/* ---------- loading data ---------- */
+let SERVER = false;
+async function lookup(name){
+  name = name.trim().replace(/^@/, '');
+  const err = $('#err'); err.hidden = true;
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(name)){ err.textContent = 'Roblox usernames are 3–20 letters, numbers or underscores.'; err.hidden = false; return; }
+  if (!SERVER){ err.textContent = 'This is a preview. Real lookups work when the site runs on its server. Try the sample Rewind!'; err.hidden = false; return; }
+  showScreen('loading');
+  const msgs = ['Digging up your badges…', 'Visiting your old games…', 'Counting your friends…', 'Checking out your fit…'];
+  let k = 0; const iv = setInterval(() => $('#loadMsg').textContent = msgs[++k % msgs.length], 1800);
+  try {
+    const r = await fetch('/api/rewind/' + encodeURIComponent(name));
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Something went wrong.');
+    try { history.replaceState(null, '', '?u=' + encodeURIComponent(d.profile.name)); } catch {}
+    play(d);
+  } catch (e) {
+    showScreen('home'); err.textContent = e.message === 'Failed to fetch' ? 'Couldn\'t reach the server.' : e.message; err.hidden = false;
+  } finally { clearInterval(iv); }
+}
+$('#form').addEventListener('submit', e => { e.preventDefault(); lookup($('#q').value); });
+$('#sample').addEventListener('click', () => play(demo()));
+
+/* ---------- sample player for preview mode ---------- */
+function demo(){
+  let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  const games = {
+    1: {name: 'Pet Island Tycoon', genre: 'Simulation', playing: 18400, totalBadges: 12}, 2: {name: 'Mega Obby 500', genre: 'Obby & Platformer', playing: 6200},
+    3: {name: 'Zombie Escape', genre: 'Survival', playing: 9100}, 4: {name: 'Pizza Shop Simulator', genre: 'Simulation', playing: 3300},
+    5: {name: 'Woodcutting Simulator', genre: 'Simulation', playing: 420, totalBadges: 9}, 6: {name: 'Sword Fighting Arena', genre: 'Action', playing: 2500},
+    7: {name: 'Bakery Roleplay', genre: 'Roleplay & Avatar Sim', playing: 7800}, 8: {name: 'Haunted Mansion', genre: 'Survival', playing: 1200},
+    9: {name: 'Racing Rivals', genre: 'Sports & Racing', playing: 4100}, 10: {name: 'Mining Legends', genre: 'Simulation', playing: 5600},
+  };
+  const now = Date.now(), badges = [];
+  const era = [[2020, [2, 2, 3, 6]], [2021, [3, 3, 7, 2]], [2022, [7, 7, 8, 9]], [2023, [1, 1, 9, 6]], [2024, [10, 10, 1, 4]], [2025, [1, 4, 4, 10]], [2026, [5, 5, 1, 1, 6]]];
+  let id = 1;
+  for (const [y, us] of era){
+    const n = 30 + Math.floor(rnd() * 40);
+    for (let i = 0; i < n; i++){
+      const u = us[Math.floor(rnd() * us.length)];
+      let t = Date.UTC(y, Math.floor(rnd() * 12), 1 + Math.floor(rnd() * 28), Math.floor(rnd() * 24));
+      if (y === 2020 && i < 18) t = Date.UTC(2020, 0, 12 + Math.floor(i / 2), 21 + (i % 3));
+      if (t > now) t = now - rnd() * 25 * DAY;
+      badges.push({id: id++, name: ['Welcome!', 'First Steps', 'Level 10', 'Secret Room', 'Boss Slayer', 'Speed Demon', 'Collector', 'Night Shift', 'Champion', 'Legend'][Math.floor(rnd() * 10)], u, at: new Date(t).toISOString()});
+    }
+  }
+  for (let i = 0; i < 9; i++) badges.push({id: id++, name: 'Woodcutter ' + (i + 1), u: 5, at: new Date(now - (i * 2 + 1) * DAY).toISOString()});
+  for (let i = 0; i < 12; i++) badges.push({id: id++, name: 'Island Badge ' + (i + 1), u: 1, at: new Date(Date.UTC(2023, 5, 1 + i)).toISOString()});
+  badges.sort((a, b) => b.at.localeCompare(a.at));
+  const first = badges[badges.length - 1]; first.name = 'Rookie Ninja';
+  return {
+    profile: {id: 1, name: 'WoodChopper_Kai', displayName: 'Kai', created: '2020-01-12T10:00:00Z', friends: 210, followers: 1340, following: 88, avatar: null, headshot: null,
+      groups: [{name: 'Lumber Legends', role: 'Admin', rank: 250}, {name: 'Obby Speedrunners', role: 'Member', rank: 1}, {name: 'Pet Collectors Club', role: 'Officer', rank: 100}]},
+    badges, badgesCapped: false, games,
+    rarest: {id: badges[40].id, name: 'Win mission A2 on hard', u: 6, own: 1311, icon: null},
+    outfit: {count: 8, total: 303, items: [{name: 'Greater Knife Aura', price: 140}, {name: 'Classic Shades', price: 75}]},
+    game: {enabled: true, playtime: {firstJoin: now / 1000 - 23 * 86400, totalSeconds: 41 * 3600 + 17 * 60}, stats: {Money: 48250, Pets: [1, 2, 3, 4, 5, 6], Biomes: {Starter: true, Winter: true, Tropical: true}}},
+  };
+}
+
+async function start(){
+  try { const r = await fetch('/api/health', {cache: 'no-store'}); const j = await r.json(); SERVER = !!(j && j.ok); } catch {}
+  $('#sample').hidden = SERVER;
+  let u = null; try { u = new URLSearchParams(location.search).get('u'); } catch {}
+  if (SERVER && u){ $('#q').value = u; lookup(u); }
+}
+start();
+}
+</script>
+</body>
+</html>
