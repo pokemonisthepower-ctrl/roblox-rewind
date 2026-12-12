@@ -113,7 +113,8 @@ async function gameData(id) {
 }
 
 /* ---------------- Rewind (story) data ---------------- */
-const MAX_BADGES = Number(process.env.MAX_BADGES || 500);
+const MAX_BADGES = Number(process.env.MAX_BADGES || 500);   // badges looked up in detail
+const MAX_BADGE_IDS = Number(process.env.MAX_BADGE_IDS || 3000); // badges listed
 const chunk = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
 async function pool(items, n, fn) {
   const out = new Array(items.length); let i = 0;
@@ -139,7 +140,8 @@ async function badgeInfo(bid) {
 async function allBadges(id) {
   if (!API_KEY) return { list: [], capped: false, reason: 'nokey' };
   const items = []; let token = '';
-  while (items.length < MAX_BADGES) {
+  // Roblox lists badges oldest first, so collect the IDs (cheap), then look up the newest ones.
+  while (items.length < MAX_BADGE_IDS) {
     const r = await fetch(`https://apis.roblox.com/cloud/v2/users/${id}/inventory-items?maxPageSize=100&filter=${encodeURIComponent('badges=true')}${token ? '&pageToken=' + encodeURIComponent(token) : ''}`, { headers: { 'x-api-key': API_KEY } });
     if (r.status === 401 || r.status === 403) {
       const body = await r.text().catch(() => '');
@@ -147,6 +149,7 @@ async function allBadges(id) {
       if (items.length) break;
       return { list: [], capped: false, reason: r.status === 401 ? 'badkey' : 'private' };
     }
+    if (r.status === 429) { console.warn('[badges] inventory rate limited'); break; }
     if (!r.ok) throw new Error('inventory ' + r.status);
     const j = await r.json();
     for (const it of j.inventoryItems || []) if (it.badgeDetails) items.push({ id: Number(it.badgeDetails.badgeId), at: it.addTime || null });
@@ -154,9 +157,11 @@ async function allBadges(id) {
     if (!token) break;
   }
   items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  const capped = items.length >= MAX_BADGES;
-  const take = items.slice(0, MAX_BADGES);
-  await pool(take, 10, async b => { const info = await badgeInfo(b.id); if (info) Object.assign(b, info); });
+  const capped = items.length > MAX_BADGES || !!token;
+  // newest badges, plus a few of the very oldest so "first badge" and eras stay right
+  const OLD = Math.min(100, Math.floor(MAX_BADGES / 5));
+  const take = items.length > MAX_BADGES ? items.slice(0, MAX_BADGES - OLD).concat(items.slice(-OLD)) : items;
+  await pool(take, 16, async b => { const info = await badgeInfo(b.id); if (info) Object.assign(b, info); });
   return { list: take.filter(b => b.name), capped, reason: null };
 }
 
@@ -231,6 +236,11 @@ async function rewind(id) {
   const uids = [...counts.keys()];
   const games = await gamesInfo(uids);
   for (const b of badges.list) if (b.u && !games[b.u]) games[b.u] = { name: b.uName || 'A Roblox game' };
+  // leave out deleted or hidden games
+  const gone = n => !n || /TITLE UNAVAILABLE|Content Deleted/i.test(n);
+  for (const u of Object.keys(games)) if (gone(games[u].name)) { delete games[u]; counts.delete(Number(u)); }
+  badges.list = badges.list.filter(b => !b.u || games[b.u]);
+  uids.splice(0, uids.length, ...counts.keys());
   const top = uids.sort((a, b) => counts.get(b) - counts.get(a));
   await gameIcons(top.slice(0, 60), games);
   // completionist check on the player's most-badged games
