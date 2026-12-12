@@ -12,6 +12,8 @@ const API_KEY = process.env.ROBLOX_API_KEY || '';               // Open Cloud ke
 const PLACE_ID = process.env.PLACE_ID || '80098968953859';       // your game's place ID
 let UNIVERSE_ID = process.env.UNIVERSE_ID || '';                 // found automatically from PLACE_ID
 const GAME_STORE = process.env.GAME_DATASTORE || 'PlayerData_v1';
+// Where the Tip button goes: your game's store page (where your tip game passes are sold)
+const TIP_URL = process.env.TIP_URL || `https://www.roblox.com/games/${PLACE_ID}#!/store`;
 const PLAY_STORE = process.env.PLAYTIME_DATASTORE || 'PlayStats_v1';
 // How your game names each player's save. {id} = their user ID.
 // If not set, common patterns are tried and the one that works is remembered.
@@ -308,7 +310,7 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'text/html' });
       return fs.createReadStream(path.join(__dirname, gv[1])).pipe(res);
     }
-    if (p === '/api/health') return json(res, 200, { ok: true, gameData: !!API_KEY });
+    if (p === '/api/health') return json(res, 200, { ok: true, gameData: !!API_KEY, tipUrl: TIP_URL });
     const m = p.match(/^\/api\/player\/([A-Za-z0-9_]{3,20})$/);
     if (m) {
       if (limited(req)) return json(res, 429, { error: 'Too many lookups. Wait a minute and try again.' });

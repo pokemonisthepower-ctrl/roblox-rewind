@@ -121,6 +121,9 @@ button,input{font:inherit}
 .sum div:last-child{border:0}
 .sum b{font-family:var(--disp);font-weight:400;font-size:18px;text-align:end;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+.tip{position:fixed;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:8;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;background:#fff;color:#2a1650;font-family:var(--disp);font-size:18px;padding:10px 18px;min-height:46px;box-shadow:0 5px 0 rgba(0,0,0,.2);cursor:pointer;text-decoration:none}
+.tip:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.tip small{font-family:Fredoka,sans-serif;font-weight:600;font-size:13px;opacity:.7}
 .toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#fff;color:#1b1530;font-weight:700;border-radius:999px;padding:10px 18px;z-index:9}
 </style>
 <section class="screen" id="story" hidden aria-roledescription="story">
@@ -131,6 +134,7 @@ button,input{font:inherit}
   </div>
   <div class="hint">Tap to continue · hold to pause</div>
 </section>
+<a class="tip" id="tip" href="https://www.roblox.com/games/80098968953859#!/store" target="_blank" rel="noopener">💛 Tip the creator <small>Robux</small></a>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -373,7 +377,7 @@ function buildSlides(d){
   const rows = [['Days on Roblox', fmt(f.days)], ['Games played', fmt(f.gamesPlayed)], ['Badges earned', fmt(f.badgeCount) + (d.badgesTotalExact === false ? '+' : '')],
     f.topNow && ['Top game', f.game(f.topNow.u).name], f.persona && ['Personality', f.persona[0]], f.streak && ['Longest streak', f.streak.n + ' days'],
     ['Friends', fmt(P.friends)], d.outfit && d.outfit.count && ['Outfit worth', 'R$ ' + fmt(d.outfit.total)]].filter(Boolean);
-  add('lime', `${L("That's a wrap")}${T(esc(P.displayName) + "'s Rewind")}<div class="sum pop d2">${rows.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div><div class="btns pop d3"><button class="go" type="button" data-act="share">Share it!</button><button class="ghost" type="button" data-act="replay">Replay</button><button class="ghost" type="button" data-act="new">Look up someone else</button></div>`);
+  add('lime', `${L("That's a wrap")}${T(esc(P.displayName) + "'s Rewind")}<div class="sum pop d2">${rows.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div><div class="btns pop d3"><button class="go" type="button" data-act="share">Share it!</button><button class="ghost" type="button" data-act="replay">Replay</button><button class="ghost" type="button" data-act="new">Look up someone else</button><button class="ghost" type="button" data-act="tip">💛 Tip with Robux</button></div><p class="sub pop d4" style="font-size:14px">Enjoyed your Rewind? Tips help keep the site running.</p>`);
   out[out.length - 1].final = true;
   return out;
 }
@@ -416,7 +420,7 @@ function play(d){
   showScreen('story');
   show(0); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
 }
-function showScreen(id){ for (const s of ['home', 'loading', 'story']) $('#' + s).hidden = s !== id; if (id !== 'story') cancelAnimationFrame(raf); }
+function showScreen(id){ for (const s of ['home', 'loading', 'story']) $('#' + s).hidden = s !== id; $('#tip').hidden = id === 'story'; if (id !== 'story') cancelAnimationFrame(raf); }
 
 let holdTimer = 0, held = false;
 const story = $('#story');
@@ -445,6 +449,7 @@ $('#slide').addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   if (b.dataset.act === 'replay') show(0);
   if (b.dataset.act === 'new') home();
+  if (b.dataset.act === 'tip') window.open($('#tip').href, '_blank', 'noopener');
   if (b.dataset.act === 'share'){
     const url = SERVER ? location.origin + '/?u=' + encodeURIComponent(who.profile.name) : location.href;
     const text = `My Roblox Rewind: ${fmt(facts(who).days)} days on Roblox!`;
@@ -516,7 +521,7 @@ function demo(){
 }
 
 async function start(){
-  try { const r = await fetch('/api/health', {cache: 'no-store'}); const j = await r.json(); SERVER = !!(j && j.ok); } catch {}
+  try { const r = await fetch('/api/health', {cache: 'no-store'}); const j = await r.json(); SERVER = !!(j && j.ok); if (j && j.tipUrl) $('#tip').href = j.tipUrl; } catch {}
   $('#sample').hidden = SERVER;
   let u = null; try { u = new URLSearchParams(location.search).get('u'); } catch {}
   if (SERVER && u){ $('#q').value = u; lookup(u); }
