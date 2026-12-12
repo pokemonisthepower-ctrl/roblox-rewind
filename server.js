@@ -113,7 +113,7 @@ async function gameData(id) {
 }
 
 /* ---------------- Rewind (story) data ---------------- */
-const MAX_BADGES = Number(process.env.MAX_BADGES || 500);   // badges looked up in detail
+const MAX_BADGES = Number(process.env.MAX_BADGES || 1500);   // badges looked up in detail
 const MAX_BADGE_IDS = Number(process.env.MAX_BADGE_IDS || 6000); // badges listed
 let invPageSize = 1000; // drops to 100 if Roblox refuses bigger pages
 const chunk = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
@@ -127,7 +127,11 @@ async function pool(items, n, fn) {
 const badgeInfoCache = new Map();
 async function badgeInfo(bid) {
   if (badgeInfoCache.has(bid)) return badgeInfoCache.get(bid);
-  const j = await safe(getJson(`https://badges.roblox.com/v1/badges/${bid}`));
+  let j = null;
+  for (let attempt = 0; attempt < 3 && !j; attempt++) {
+    try { j = await getJson(`https://badges.roblox.com/v1/badges/${bid}`); }
+    catch (e) { if (e.status !== 429 && !(e.status >= 500)) return null; await new Promise(r => setTimeout(r, 800 * (attempt + 1))); }
+  }
   if (!j) return null;
   const u = j.awardingUniverse || {};
   const v = { name: j.displayName || j.name, u: u.id || 0, uName: u.name || null, own: j.statistics ? j.statistics.awardedCount : null };
@@ -162,7 +166,7 @@ async function allBadges(id) {
   items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
   const capped = items.length > MAX_BADGES || !!token;
   // newest badges, plus a few of the very oldest so "first badge" and eras stay right
-  const OLD = Math.min(100, Math.floor(MAX_BADGES / 5));
+  const OLD = Math.min(300, Math.floor(MAX_BADGES / 5));
   const take = items.length > MAX_BADGES ? items.slice(0, MAX_BADGES - OLD).concat(items.slice(-OLD)) : items;
   await pool(take, 16, async b => { const info = await badgeInfo(b.id); if (info) Object.assign(b, info); });
   const times = items.map(i => Math.floor(Date.parse(i.at) / 1000)).filter(Boolean);
