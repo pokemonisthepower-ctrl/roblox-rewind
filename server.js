@@ -114,7 +114,8 @@ async function gameData(id) {
 
 /* ---------------- Rewind (story) data ---------------- */
 const MAX_BADGES = Number(process.env.MAX_BADGES || 500);   // badges looked up in detail
-const MAX_BADGE_IDS = Number(process.env.MAX_BADGE_IDS || 3000); // badges listed
+const MAX_BADGE_IDS = Number(process.env.MAX_BADGE_IDS || 6000); // badges listed
+let invPageSize = 1000; // drops to 100 if Roblox refuses bigger pages
 const chunk = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
 async function pool(items, n, fn) {
   const out = new Array(items.length); let i = 0;
@@ -142,7 +143,9 @@ async function allBadges(id) {
   const items = []; let token = '';
   // Roblox lists badges oldest first, so collect the IDs (cheap), then look up the newest ones.
   while (items.length < MAX_BADGE_IDS) {
-    const r = await fetch(`https://apis.roblox.com/cloud/v2/users/${id}/inventory-items?maxPageSize=100&filter=${encodeURIComponent('badges=true')}${token ? '&pageToken=' + encodeURIComponent(token) : ''}`, { headers: { 'x-api-key': API_KEY } });
+    const url = size => `https://apis.roblox.com/cloud/v2/users/${id}/inventory-items?maxPageSize=${size}&filter=${encodeURIComponent('badges=true')}${token ? '&pageToken=' + encodeURIComponent(token) : ''}`;
+    let r = await fetch(url(invPageSize), { headers: { 'x-api-key': API_KEY } });
+    if (r.status === 400 && invPageSize > 100 && !token) { invPageSize = 100; r = await fetch(url(invPageSize), { headers: { 'x-api-key': API_KEY } }); }
     if (r.status === 401 || r.status === 403) {
       const body = await r.text().catch(() => '');
       console.warn(`[badges] inventory ${r.status} for user ${id}: ${body.slice(0, 200)}`);
