@@ -130,13 +130,13 @@ const badgeInfoCache = new Map();
 async function badgeInfo(bid) {
   if (badgeInfoCache.has(bid)) return badgeInfoCache.get(bid);
   let j = null;
-  for (let attempt = 0; attempt < 3 && !j; attempt++) {
+  for (let attempt = 0; attempt < 4 && !j; attempt++) {
     try { j = await getJson(`https://badges.roblox.com/v1/badges/${bid}`); }
     catch (e) { if (e.status !== 429 && !(e.status >= 500)) return null; await new Promise(r => setTimeout(r, 800 * (attempt + 1))); }
   }
   if (!j) return null;
   const u = j.awardingUniverse || {};
-  const v = { name: j.displayName || j.name, u: u.id || 0, uName: u.name || null, own: j.statistics ? j.statistics.awardedCount : null };
+  const v = { name: j.displayName || j.name, u: u.id || 0, uName: u.name || null, own: j.statistics ? j.statistics.awardedCount : null, win: j.statistics ? j.statistics.winRatePercentage : null };
   badgeInfoCache.set(bid, v);
   if (badgeInfoCache.size > 100000) badgeInfoCache.delete(badgeInfoCache.keys().next().value);
   return v;
@@ -170,7 +170,10 @@ async function allBadges(id) {
   // newest badges, plus a few of the very oldest so "first badge" and eras stay right
   const OLD = Math.min(300, Math.floor(MAX_BADGES / 5));
   const take = items.length > MAX_BADGES ? items.slice(0, MAX_BADGES - OLD).concat(items.slice(-OLD)) : items;
-  await pool(take, 16, async b => { const info = await badgeInfo(b.id); if (info) Object.assign(b, info); });
+  await pool(take, 10, async b => { const info = await badgeInfo(b.id); if (info) Object.assign(b, info); });
+  // second pass for any that failed the first time (Roblox sometimes slows us down)
+  const missed = take.filter(b => !b.name);
+  if (missed.length) { await new Promise(r => setTimeout(r, 1500)); await pool(missed, 4, async b => { const info = await badgeInfo(b.id); if (info) Object.assign(b, info); }); }
   const times = items.map(i => Math.floor(Date.parse(i.at) / 1000)).filter(Boolean);
   return { list: take.filter(b => b.name), capped, reason: null, times, total: items.length, totalExact: !token };
 }
@@ -229,17 +232,56 @@ async function outfit(id) {
   return { count: ids.length, total: items.reduce((s, x) => s + (x.price || 0), 0), items: items.slice(0, 8) };
 }
 
+// Everything else in their inventory: items, limiteds, game passes, private servers.
+async function collection(id) {
+  if (!API_KEY) return null;
+  const filter = 'inventoryItemAssetTypes=*;gamePasses=true;privateServers=true';
+  let token = '', pages = 0;
+  const out = { items: 0, limiteds: 0, passes: 0, servers: 0, types: {}, first: null, newest: null, capped: false };
+  while (pages < 5) {
+    const url = size => `https://apis.roblox.com/cloud/v2/users/${id}/inventory-items?maxPageSize=${size}&filter=${encodeURIComponent(filter)}${token ? '&pageToken=' + encodeURIComponent(token) : ''}`;
+    let r = await fetch(url(invPageSize), { headers: { 'x-api-key': API_KEY } });
+    if (r.status === 400 && invPageSize > 100 && !token) { invPageSize = 100; r = await fetch(url(invPageSize), { headers: { 'x-api-key': API_KEY } }); }
+    if (r.status === 401 || r.status === 403) return pages ? out : { private: true };
+    if (!r.ok) break;
+    const j = await r.json(); pages++;
+    for (const it of j.inventoryItems || []) {
+      if (it.gamePassDetails) out.passes++;
+      else if (it.privateServerDetails) out.servers++;
+      else if (it.assetDetails) {
+        out.items++;
+        const a = it.assetDetails;
+        if (a.collectibleDetails) out.limiteds++;
+        const t = (a.inventoryItemAssetType || 'OTHER').replace(/^INVENTORY_ITEM_ASSET_TYPE_/, '');
+        out.types[t] = (out.types[t] || 0) + 1;
+        if (it.addTime && (!out.first || it.addTime < out.first.at)) out.first = { id: a.assetId, at: it.addTime, type: t };
+        if (it.addTime && (!out.newest || it.addTime > out.newest.at)) out.newest = { id: a.assetId, at: it.addTime, type: t };
+      }
+    }
+    token = j.nextPageToken;
+    if (!token) break;
+  }
+  out.capped = !!token;
+  for (const k of ['first', 'newest']) {
+    if (!out[k]) continue;
+    const d = await safe(getJson(`https://economy.roblox.com/v2/assets/${out[k].id}/details`));
+    if (d && d.Name) out[k].name = d.Name;
+  }
+  return out;
+}
+
 async function badgeIcon(bid) {
   const j = await safe(getJson(`https://thumbnails.roblox.com/v1/badges/icons?badgeIds=${bid}&size=150x150&format=Png&isCircular=false`));
   return j && j.data && j.data[0] ? j.data[0].imageUrl : null;
 }
 
 async function rewind(id) {
-  const [prof, badges, fit, game] = await Promise.all([
+  const [prof, badges, fit, game, coll] = await Promise.all([
     profile(id),
     allBadges(id).catch(e => { console.warn('[badges]', e.message); return { list: [], capped: false, reason: 'error' }; }),
     outfit(id).catch(() => null),
     gameData(id).catch(e => ({ enabled: true, error: e.message })),
+    collection(id).catch(e => { console.warn('[collection]', e.message); return null; }),
   ]);
   const counts = new Map();
   for (const b of badges.list) if (b.u) counts.set(b.u, (counts.get(b.u) || 0) + 1);
@@ -263,13 +305,14 @@ async function rewind(id) {
   if (rarest) rarest = { ...rarest, icon: await badgeIcon(rarest.id) };
   return {
     profile: prof,
-    badges: badges.list.map(({ id, name, u, at }) => ({ id, name, u, at })),
+    badges: badges.list.map(({ id, name, u, at, win, own }) => ({ id, name, u, at, win, own })),
+    badgesDetailed: badges.list.length,
     badgesCapped: badges.capped,
     badgesReason: badges.reason,
     badgeTimes: badges.times || [],
     badgesTotal: badges.total || badges.list.length,
     badgesTotalExact: badges.totalExact !== false,
-    games, rarest, outfit: fit, game,
+    games, rarest, outfit: fit, game, collection: coll,
   };
 }
 
@@ -309,6 +352,14 @@ http.createServer(async (req, res) => {
     if (gv && fs.existsSync(path.join(__dirname, gv[1]))) {
       res.writeHead(200, { 'content-type': 'text/html' });
       return fs.createReadStream(path.join(__dirname, gv[1])).pipe(res);
+    }
+    if (p === '/api/img') {
+      let u; try { u = new URL(url.searchParams.get('u') || ''); } catch { return json(res, 400, { error: 'bad url' }); }
+      if (u.protocol !== 'https:' || !/(^|\.)rbxcdn\.com$/.test(u.hostname)) return json(res, 400, { error: 'not allowed' });
+      const r = await fetch(u.href);
+      if (!r.ok) return json(res, 404, { error: 'not found' });
+      res.writeHead(200, { 'content-type': r.headers.get('content-type') || 'image/png', 'cache-control': 'public, max-age=86400' });
+      return res.end(Buffer.from(await r.arrayBuffer()));
     }
     if (p === '/api/health') return json(res, 200, { ok: true, gameData: !!API_KEY, tipUrl: TIP_URL });
     const m = p.match(/^\/api\/player\/([A-Za-z0-9_]{3,20})$/);
